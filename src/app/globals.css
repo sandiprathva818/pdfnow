@@ -1,26 +1,265 @@
+/* Import fonts for PDFNow */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
+
+@theme {
+  /* Premium Palette */
+  --color-primary-blue: #2563eb;
+  --color-primary-indigo: #4f46e5;
+  --color-primary-violet: #7c3aed;
+  --color-primary-coral: #f43f5e;
+  --color-primary-green: #10b981;
+  --color-primary-orange: #f59e0b;
+
+  /* Legacy Design Tokens (for compatibility) */
+  --color-text-primary: #171717;
+  --color-text-secondary: #666666;
+  --color-border-subtle: #e5e5e5;
+  --color-border-muted: #d1d1d1;
+  
+  /* Gradients */
+  --bg-gradient-premium: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  --bg-gradient-blue: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  --bg-gradient-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.4) 100%);
+  
+  /* Glassmorphism Tokens */
+  --glass-blur: blur(12px);
+  --glass-border: rgba(255, 255, 255, 0.4);
+  --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+
+  /* Shadows */
+  --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.1);
+  --shadow-medium: 0 4px 16px rgba(0, 0, 0, 0.15);
+  --shadow-strong: 0 8px 32px rgba(0, 0, 0, 0.2);
+  --shadow-premium: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
+  --shadow-inner-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+
+  /* Animations */
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-pulse-slow: pulseSlow 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-fade-in: fadeIn 0.3s ease-in-out;
+  --animate-slide-down: slideDown 0.2s ease-out;
+  
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+  }
+  @keyframes pulseSlow {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.8; }
+  }
+  @keyframes fadeIn {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+  @keyframes slideDown {
+    0% { transform: translateY(-10px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
 
 :root {
   --background: #ffffff;
   --foreground: #171717;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Base styles */
+* {
+  box-sizing: border-box;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  /* @apply bg-background-primary text-text-primary font-sans antialiased; */
+  /* Using usage of classes directly implicitly via tailwind reset/base, but explicit classes can be used on element */
+  margin: 0;
+  padding: 0;
+}
+
+/* Header styles */
+.header {
+  @apply fixed top-0 left-0 right-0 z-50 transition-all duration-300;
+  @apply bg-white/70 backdrop-blur-md border-b border-white/20 shadow-sm;
+  height: 72px;
+}
+
+.header.scrolled {
+  @apply bg-white/90 shadow-md;
+}
+
+/* Base utilities */
+.glass-panel {
+  @apply bg-white/60 backdrop-blur-lg border border-white/40 shadow-xl;
+}
+
+/* Button styles */
+.btn {
+  @apply px-6 py-2.5 rounded-xl font-bold transition-all duration-300 cursor-pointer inline-flex items-center gap-2 active:scale-95;
+}
+
+.btn-primary {
+  @apply bg-primary-blue text-white shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40 hover:-translate-y-0.5;
+}
+
+.btn-secondary {
+  @apply bg-white text-primary-indigo border border-indigo-100 hover:bg-indigo-50/50 hover:border-indigo-200;
+}
+
+.btn-ghost {
+  @apply bg-transparent text-gray-600 hover:bg-gray-100/50 hover:text-primary-blue;
+}
+
+/* Navigation dropdown */
+.nav-dropdown {
+  @apply absolute top-full left-0 mt-2 bg-white rounded-lg shadow-strong border border-border-subtle py-2 min-w-[200px] opacity-0 invisible transition-all duration-200;
+}
+
+.nav-dropdown.show {
+  @apply opacity-100 visible;
+}
+
+/* Badge styles */
+.badge {
+  @apply inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full;
+}
+
+.badge-new {
+  @apply bg-red-500 text-white;
+}
+
+/* Animation utilities - these rely on the @theme definitions now */
+.animate-fade-in {
+  /* animation: fadeIn 0.3s ease-in-out; */
+  @apply animate-fade-in;
+}
+
+.animate-slide-down {
+  /* animation: slideDown 0.2s ease-out; */
+  @apply animate-slide-down;
+}
+
+/* Responsive utilities */
+@media (max-width: 768px) {
+  .hide-sm {
+    @apply hidden;
+  }
+
+  .show-sm {
+    @apply block;
+  }
+}
+
+@media (min-width: 769px) {
+  .hide-md {
+    @apply hidden;
+  }
+
+  .show-md {
+    @apply block;
+  }
+}
+
+/* Focus styles for accessibility */
+.focus-ring {
+  @apply focus:outline-none focus:ring-2 focus:ring-primary-blue focus:ring-offset-2;
+}
+
+/* Utility classes for the grid layout */
+.tools-grid {
+  @apply grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4;
+}
+
+/* Hero section */
+.home-title {
+  @apply text-center py-16 px-4;
+}
+
+.home-title__title {
+  @apply text-4xl md:text-5xl font-bold text-text-primary mb-6 max-w-4xl mx-auto;
+}
+
+.home-title__subtitle {
+  @apply text-lg md:text-xl text-text-secondary max-w-3xl mx-auto leading-relaxed;
+}
+
+/* Main content */
+.main {
+  @apply relative z-10;
+  padding-top: var(--spacing-header-height);
+}
+
+/* Tools section */
+.tools {
+  @apply container mx-auto px-4 py-12;
+}
+
+.tools__filter {
+  @apply flex flex-wrap gap-4 justify-center mb-16;
+}
+
+.tag {
+  @apply px-6 py-2.5 rounded-full text-[13px] font-black uppercase tracking-widest transition-all duration-300;
+  @apply bg-white/50 backdrop-blur-md border border-gray-100 text-gray-400 cursor-pointer shadow-sm hover:shadow-md;
+  @apply hover:bg-white hover:text-gray-900 hover:-translate-y-0.5 active:scale-95;
+}
+
+.tag.active {
+  @apply bg-gradient-to-r from-blue-600 to-indigo-600 border-transparent text-white shadow-xl shadow-blue-500/30;
+  @apply hover:shadow-blue-500/40;
+}
+
+.tools__container {
+  @apply grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4;
+}
+
+.tools__item {
+  @apply bg-white rounded-xl p-6 border border-border-subtle hover:shadow-medium hover:-translate-y-1 transition-all duration-200 cursor-pointer animate-fade-in;
+}
+
+.tools__item__content {
+  @apply text-sm text-text-secondary leading-relaxed;
+}
+
+.tools__item h3 {
+  @apply text-lg font-semibold text-text-primary mb-2;
+}
+
+/* Footer */
+.footer {
+  @apply bg-gray-50 border-t border-border-subtle mt-20;
+}
+
+/* PDF Preview styles */
+.pdf-preview {
+  @apply bg-gray-100 rounded-lg overflow-hidden;
+}
+
+.pdf-canvas {
+  @apply w-full h-auto;
+}
+
+/* Upload zone */
+.upload-zone {
+  @apply border-2 border-dashed border-border-muted rounded-xl p-8 text-center transition-all duration-200;
+}
+
+.upload-zone.drag-over {
+  @apply border-primary-blue bg-blue-50;
+}
+
+/* Loading states */
+.loading-spinner {
+  @apply animate-spin rounded-full border-2 border-gray-300 border-t-primary-blue;
+}
+
+/* Progress bar */
+.progress-bar {
+  @apply w-full bg-gray-200 rounded-full h-2;
+}
+
+.progress-bar__fill {
+  @apply bg-primary-blue h-2 rounded-full transition-all duration-300;
 }
