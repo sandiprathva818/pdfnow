@@ -13,10 +13,14 @@ const SignPDFPage: React.FC = () => {
   const [processing, setProcessing] = useState(false);
   const [processedFile, setProcessedFile] = useState<ProcessedPDFFile | null>(null);
   const [signatureData, setSignatureData] = useState<string | null>(null);
+  const [pageNumber, setPageNumber] = useState<number>(1);
+  const [totalPages, setTotalPages] = useState<number>(1);
+  const [position, setPosition] = useState<'bottom-right' | 'bottom-left' | 'bottom-center' | 'top-right'>('bottom-right');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   
   const sigCanvas = useRef<SignatureCanvas>(null);
 
-  const handleFilesSelected = (newFiles: File[]) => {
+  const handleFilesSelected = async (newFiles: File[]) => {
     if (newFiles.length === 0) return;
     
     const selectedFile = newFiles[0];
@@ -29,32 +33,73 @@ const SignPDFPage: React.FC = () => {
     };
     
     setFile(pdfFile);
+    setErrorMessage(null);
+    setPageNumber(1);
+
+    try {
+      const info = await PDFProcessor.getInstance().getPDFInfo(selectedFile);
+      setTotalPages(info.numPages || 1);
+    } catch {
+      setTotalPages(1);
+    }
   };
 
   const handleClearSignature = () => {
     sigCanvas.current?.clear();
     setSignatureData(null);
+    setErrorMessage(null);
   };
 
   const handleSaveSignature = () => {
-    if (sigCanvas.current?.isEmpty()) return;
-    setSignatureData(sigCanvas.current?.getTrimmedCanvas().toDataURL('image/png') || null);
+    if (!sigCanvas.current || sigCanvas.current.isEmpty()) return;
+    setErrorMessage(null);
+    try {
+      const trimmed = sigCanvas.current.getTrimmedCanvas();
+      if (trimmed && trimmed.width > 0 && trimmed.height > 0) {
+        setSignatureData(trimmed.toDataURL('image/png'));
+        return;
+      }
+    } catch {
+      // Fallback to raw canvas if trim-canvas fails
+    }
+    const rawCanvas = sigCanvas.current.getCanvas();
+    setSignatureData(rawCanvas.toDataURL('image/png'));
   };
 
   const handleSign = async () => {
     if (!file || !signatureData) return;
     
     setProcessing(true);
+    setErrorMessage(null);
     
     try {
       const processor = PDFProcessor.getInstance();
-      // Default: Sign first page, bottom right
+      const targetPageIndex = Math.max(0, Math.min(pageNumber - 1, totalPages - 1));
+      const info = await processor.getPDFInfo(file.file);
+      const pageSize = info.pageSizes[targetPageIndex] || { width: 595, height: 842 };
+
+      const sigW = 150;
+      const sigH = 65;
+      let x = pageSize.width - sigW - 36;
+      let y = 36;
+
+      if (position === 'bottom-left') {
+        x = 36;
+        y = 36;
+      } else if (position === 'bottom-center') {
+        x = (pageSize.width - sigW) / 2;
+        y = 36;
+      } else if (position === 'top-right') {
+        x = pageSize.width - sigW - 36;
+        y = pageSize.height - sigH - 36;
+      }
+
       const signedBlob = await processor.signPDF(file.file, signatureData, {
-        pageIndex: 0,
-        x: 400, // Approximate bottom right
-        y: 50,
-        width: 150,
-        height: 70
+        pageIndex: targetPageIndex,
+        x,
+        y,
+        width: sigW,
+        height: sigH
       });
       
       const signedFile = new File([signedBlob], `signed_${file.name}`, { type: 'application/pdf' });
@@ -69,9 +114,9 @@ const SignPDFPage: React.FC = () => {
       };
       
       setProcessedFile(result);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error signing PDF:', error);
-      alert('Failed to sign PDF. The PDF might be protected.'); 
+      setErrorMessage(error?.message || 'Failed to sign PDF. Please check that the file is not password-locked.');
     } finally {
       setProcessing(false);
     }
@@ -100,7 +145,7 @@ const SignPDFPage: React.FC = () => {
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="text-center mb-12">
-          <h1 className="text-3xl md:text-5xl font-bold text-gray-800 mb-4">
+          <h1 className="text-2xl sm:text-3xl font-bold font-sans text-slate-900 tracking-tight mb-2">
             Sign PDF
           </h1>
           <p className="text-lg text-gray-600 max-w-2xl mx-auto">
@@ -178,21 +223,54 @@ const SignPDFPage: React.FC = () => {
                   </div>
                 ) : (
                   <div className="space-y-6">
-                     <div className="bg-blue-50/50 border border-blue-100 rounded-2xl p-8 flex items-center justify-center relative group">
+                     <div className="bg-blue-50/50 border border-blue-100 rounded-2xl p-8 flex items-center justify-center relative">
                         <img src={signatureData} alt="Signature" className="max-h-32 object-contain" />
                         <button 
                           onClick={() => setSignatureData(null)}
-                          className="absolute top-4 right-4 p-2 bg-white rounded-full shadow-md text-red-500 opacity-0 group-hover:opacity-100 transition-all hover:scale-110"
+                          className="absolute top-4 right-4 p-2 bg-white rounded-xl shadow-md text-red-500 hover:text-red-600 transition-all hover:scale-110 active:scale-95 border border-red-50"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                      </div>
                      
-                     <div className="bg-gray-50 rounded-2x p-5 border border-gray-100">
-                        <p className="text-xs text-gray-500 leading-relaxed italic">
-                          Signature will be placed on the first page of the document by default.
-                        </p>
+                     <div className="bg-slate-50 rounded-xl p-4 border border-slate-200/80 space-y-3">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-medium text-slate-600 mb-1">
+                              Page (1–{totalPages})
+                            </label>
+                            <input
+                              type="number"
+                              min={1}
+                              max={totalPages}
+                              value={pageNumber}
+                              onChange={(e) => setPageNumber(Math.max(1, Math.min(totalPages, Number(e.target.value) || 1)))}
+                              className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-slate-600 mb-1">
+                              Placement
+                            </label>
+                            <select
+                              value={position}
+                              onChange={(e) => setPosition(e.target.value as any)}
+                              className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500"
+                            >
+                              <option value="bottom-right">Bottom Right</option>
+                              <option value="bottom-left">Bottom Left</option>
+                              <option value="bottom-center">Bottom Center</option>
+                              <option value="top-right">Top Right</option>
+                            </select>
+                          </div>
+                        </div>
                      </div>
+
+                     {errorMessage && (
+                       <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+                         {errorMessage}
+                       </div>
+                     )}
 
                      <button
                         onClick={handleSign}

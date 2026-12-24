@@ -106,19 +106,33 @@ const SplitPDFPage: React.FC = () => {
   };
   
   const handleDownloadAll = async () => {
-    // This would typically zip the files. For now, we just download all sequentially.
-    for(const f of processedFiles) {
-        handleDownload(f);
-        await new Promise(r => setTimeout(r, 500)); // Delay to prevent browser blocking
+    if (processedFiles.length === 0) return;
+    if (processedFiles.length === 1) {
+      handleDownload(processedFiles[0]);
+      return;
     }
-    // TODO: Implement JSZip for single download
+
+    const JSZip = (await import('jszip')).default;
+    const zip = new JSZip();
+    for (const f of processedFiles) {
+      zip.file(f.name, f.file);
+    }
+    const zipBlob = await zip.generateAsync({ type: 'blob' });
+    const url = URL.createObjectURL(zipBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${file?.name.replace(/\.pdf$/i, '') || 'split'}_pages.zip`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (
     <div className="min-h-screen">
       <div className="container mx-auto px-4 py-8">
         <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-text-primary mb-4">
+          <h1 className="text-2xl sm:text-3xl font-bold font-sans text-slate-900 tracking-tight mb-2">
             Split PDF
           </h1>
           <p className="text-lg text-text-secondary max-w-2xl mx-auto">
@@ -133,42 +147,40 @@ const SplitPDFPage: React.FC = () => {
               onFilesSelected={handleFilesSelected}
             />
           </div>
-        ) : (
+         ) : (
           <div className="max-w-4xl mx-auto">
              {!processedFiles.length ? (
-                <div className="bg-white rounded-xl shadow-sm border border-border-subtle p-8">
-                   <div className="flex flex-col md:flex-row gap-8 items-start">
+                <div className="bg-white rounded-xl shadow-sm border border-border-subtle p-6">
+                   <div className="flex flex-col md:flex-row gap-6 items-start">
                       <div className="w-full md:w-1/3">
-                         <div className="bg-gray-100 p-4 rounded-lg mb-4">
-                           <div className="text-center font-bold text-gray-700 mb-2 truncate" title={file.name}>{file.name}</div>
-                           <PDFPreview file={file} className="h-64" />
-                           <button onClick={() => setFile(null)} className="mt-4 text-red-500 hover:text-red-700 text-sm flex items-center justify-center w-full gap-2">
+                         <div className="bg-gray-100 p-3 rounded-lg">
+                           <div className="text-center font-bold text-gray-700 mb-2 text-sm truncate" title={file.name}>{file.name}</div>
+                           <PDFPreview file={file} className="h-48" />
+                           <button onClick={() => setFile(null)} className="mt-3 text-red-500 hover:text-red-700 text-sm flex items-center justify-center w-full gap-2">
                               <Trash2 size={16} /> Remove File
                            </button>
                          </div>
                       </div>
                       
-                      <div className="w-full md:w-2/3 space-y-6">
-                         <div>
-                            <h3 className="text-lg font-semibold mb-3">Split Options</h3>
-                            <div className="flex gap-4">
-                               <button 
-                                 className={`flex-1 p-4 border rounded-xl text-center transition-all ${splitMode === 'all' ? 'border-primary-red bg-red-50 text-primary-red font-bold' : 'border-gray-200 hover:border-gray-300'}`}
-                                 onClick={() => setSplitMode('all')}
-                               >
-                                  Extract All Pages
-                               </button>
-                               <button 
-                                 className={`flex-1 p-4 border rounded-xl text-center transition-all ${splitMode === 'ranges' ? 'border-primary-red bg-red-50 text-primary-red font-bold' : 'border-gray-200 hover:border-gray-300'}`}
-                                 onClick={() => setSplitMode('ranges')}
-                               >
-                                  Select Ranges
-                               </button>
-                            </div>
+                      <div className="w-full md:w-2/3 min-h-[300px]">
+                         <h3 className="text-lg font-semibold mb-3">Split Options</h3>
+                         <div className="flex gap-3 mb-4">
+                            <button 
+                              className={`flex-1 p-3 border rounded-xl text-center text-sm font-semibold ${splitMode === 'all' ? 'border-primary-red bg-red-50 text-primary-red font-bold' : 'border-gray-200'}`}
+                              onClick={() => setSplitMode('all')}
+                            >
+                               Extract All Pages
+                            </button>
+                            <button 
+                              className={`flex-1 p-3 border rounded-xl text-center text-sm font-semibold ${splitMode === 'ranges' ? 'border-primary-red bg-red-50 text-primary-red font-bold' : 'border-gray-200'}`}
+                              onClick={() => setSplitMode('ranges')}
+                            >
+                               Select Ranges
+                            </button>
                          </div>
 
                          {splitMode === 'ranges' && (
-                            <div>
+                            <div className="mb-4">
                                <label className="block text-sm font-medium text-gray-700 mb-1">Page Ranges</label>
                                <input 
                                  type="text" 
@@ -177,15 +189,15 @@ const SplitPDFPage: React.FC = () => {
                                  value={ranges}
                                  onChange={(e) => setRanges(e.target.value)}
                                />
-                               <p className="text-xs text-gray-500 mt-2">Format: 1-5, 8, 10-12 (Comma separated ranges)</p>
+                               <p className="text-xs text-gray-500 mt-1">Format: 1-5, 8, 10-12 (Comma separated ranges)</p>
                             </div>
                          )}
                          
-                         <div className="pt-4">
+                         <div className="mt-6">
                            <button
                               onClick={handleSplit}
                               disabled={processing}
-                              className="w-full btn bg-primary-red text-white hover:bg-red-700 py-3 text-lg flex items-center justify-center gap-2"
+                              className="w-full btn bg-red-600 text-white py-4 text-lg flex items-center justify-center gap-2 rounded-xl font-bold shadow-lg opacity-100"
                             >
                               {processing ? (
                                 <>
@@ -194,6 +206,7 @@ const SplitPDFPage: React.FC = () => {
                                 </>
                               ) : (
                                 <>
+                                  <Scissors className="w-5 h-5" />
                                   Split PDF <ArrowRight className="w-5 h-5" />
                                 </>
                               )}

@@ -126,6 +126,8 @@ export interface FileUploadProps {
   maxSize?: number;
   onFilesSelected: (files: File[]) => void;
   disabled?: boolean;
+  buttonText?: string;
+  fileTypeLabel?: string;
 }
 
 export interface PDFPreviewProps {

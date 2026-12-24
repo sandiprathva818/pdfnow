@@ -165,7 +165,8 @@ const MergePDFPage: React.FC = () => {
                         
                         <button
                           onClick={() => handleRemoveFile(file.id)}
-                          className="absolute top-4 right-4 w-8 h-8 bg-rose-50 text-rose-500 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-rose-100 transition-all active:scale-90"
+                          className="absolute top-4 right-4 w-9 h-9 bg-rose-50 text-rose-500 rounded-xl flex items-center justify-center border border-rose-100/50 shadow-sm hover:bg-rose-100 transition-all active:scale-90 z-20"
+                          title="Remove from queue"
                         >
                           <Trash2 size={16} />
                         </button>

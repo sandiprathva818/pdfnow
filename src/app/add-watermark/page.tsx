@@ -94,7 +94,7 @@ const AddWatermarkPage: React.FC = () => {
     <div className="min-h-screen">
       <div className="container mx-auto px-4 py-8">
         <div className="text-center mb-12">
-          <h1 className="text-3xl md:text-4xl font-bold text-text-primary mb-4">
+          <h1 className="text-2xl sm:text-3xl font-bold font-sans text-slate-900 tracking-tight mb-2">
             Add Watermark
           </h1>
           <p className="text-lg text-text-secondary max-w-2xl mx-auto">

@@ -157,7 +157,7 @@ const OrganizePDFPage: React.FC = () => {
     <div className="min-h-screen">
       <div className="container mx-auto px-4 py-8">
         <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-text-primary mb-4">
+          <h1 className="text-2xl sm:text-3xl font-bold font-sans text-slate-900 tracking-tight mb-2">
             Organize PDF
           </h1>
           <p className="text-lg text-text-secondary max-w-2xl mx-auto">
@@ -206,20 +206,20 @@ const OrganizePDFPage: React.FC = () => {
                                       style={{ transform: `rotate(${page.rotation}deg)` }}
                                      />
                                      
-                                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
+                                     <div className="absolute inset-0 bg-black/5 flex flex-col items-center justify-center gap-3">
                                          <button 
                                            onClick={() => handleRotate(index)}
-                                           className="p-2 bg-white rounded-full hover:bg-gray-100 text-gray-800"
+                                           className="p-2.5 bg-white rounded-xl shadow-lg hover:bg-gray-100 text-gray-800 border border-gray-100/50 hover:scale-110 active:scale-95 transition-all"
                                            title="Rotate"
                                          >
-                                            <RotateCw size={16} />
+                                            <RotateCw size={18} />
                                          </button>
                                          <button 
                                            onClick={() => handleDelete(index)}
-                                           className="p-2 bg-red-100 rounded-full hover:bg-red-200 text-red-600"
+                                           className="p-2.5 bg-rose-50 rounded-xl shadow-lg hover:bg-rose-100 text-rose-600 border border-rose-100/50 hover:scale-110 active:scale-95 transition-all"
                                            title="Delete"
                                          >
-                                            <Trash2 size={16} />
+                                            <Trash2 size={18} />
                                          </button>
                                      </div>
                                   </div>

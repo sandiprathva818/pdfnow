@@ -57,7 +57,7 @@ const PdfToJpgPage: React.FC = () => {
     <div className="min-h-screen">
       <div className="container mx-auto px-4 py-8">
         <div className="text-center mb-12">
-          <h1 className="text-3xl md:text-4xl font-bold text-text-primary mb-4">
+          <h1 className="text-2xl sm:text-3xl font-bold font-sans text-slate-900 tracking-tight mb-2">
             PDF to JPG
           </h1>
           <p className="text-lg text-text-secondary max-w-2xl mx-auto">
@@ -81,11 +81,26 @@ const PdfToJpgPage: React.FC = () => {
                     <button
                          onClick={handleConvert}
                          disabled={processing}
-                         className="w-full btn bg-primary-yellow text-gray-900 hover:bg-yellow-500 py-3 mt-4 font-semibold"
+                         className="w-full btn bg-yellow-400 text-gray-900 shadow-xl shadow-yellow-500/20 hover:bg-yellow-500 py-4 mt-6 font-black uppercase tracking-widest active:scale-95 transition-all flex items-center justify-center gap-3"
                        >
-                          {processing ? 'Converting to JPG...' : 'Convert to JPG'}
+                          {processing ? (
+                            <>
+                              <div className="loading-spinner w-5 h-5 border-gray-900/30 border-t-gray-900" />
+                              Converting...
+                            </>
+                          ) : (
+                            <>
+                              Convert to JPG
+                              <ArrowRight className="w-5 h-5" />
+                            </>
+                          )}
                     </button>
-                    <button onClick={() => setFile(null)} className="mt-4 text-sm text-gray-500 underline">Remove</button>
+                     <button 
+                        onClick={() => setFile(null)} 
+                        className="w-full btn btn-secondary mt-4 py-3 text-xs font-black uppercase tracking-[0.2em] border-none bg-gray-50 hover:bg-rose-50 hover:text-rose-500 transition-all"
+                     >
+                       Remove and start over
+                     </button>
                 </div>
              ) : (
                 <div className="space-y-8 animate-fade-in">
@@ -95,22 +110,24 @@ const PdfToJpgPage: React.FC = () => {
                        <button onClick={() => { setFile(null); setProcessed(false); }} className="text-primary-blue hover:underline">Convert another PDF</button>
                     </div>
                     
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                       {images.map((img, idx) => (
-                          <div key={idx} className="bg-white p-2 rounded-lg shadow-sm border group relative">
-                             <img src={img} alt={`Page ${idx + 1}`} className="w-full h-auto" />
-                             <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                <button 
-                                  onClick={() => handleDownloadImage(img, idx)}
-                                  className="bg-white text-gray-900 px-4 py-2 rounded-full font-medium hover:bg-gray-100 flex items-center gap-2"
-                                >
-                                   <Download size={16} /> Download
-                                </button>
-                             </div>
-                             <div className="text-center mt-2 text-sm text-gray-500">Page {idx + 1}</div>
-                          </div>
-                       ))}
-                    </div>
+                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        {images.map((img, idx) => (
+                           <div key={idx} className="bg-white p-2 rounded-lg shadow-sm border relative">
+                              <div className="relative aspect-[3/4] overflow-hidden rounded-md group">
+                                <img src={img} alt={`Page ${idx + 1}`} className="w-full h-full object-cover" />
+                                <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-100 transition-opacity">
+                                   <button 
+                                     onClick={() => handleDownloadImage(img, idx)}
+                                     className="bg-white text-gray-900 px-6 py-2.5 rounded-xl font-bold hover:bg-gray-100 flex items-center gap-2 shadow-2xl active:scale-95 transition-all"
+                                   >
+                                      <Download size={18} /> Download
+                                   </button>
+                                </div>
+                              </div>
+                              <div className="text-center mt-3 text-xs font-black uppercase text-gray-400 tracking-widest">Page {idx + 1}</div>
+                           </div>
+                        ))}
+                     </div>
                 </div>
              )}
           </div>

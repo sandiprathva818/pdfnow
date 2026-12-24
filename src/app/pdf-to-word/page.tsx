@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { PDFFile, ProcessedPDFFile } from '@/types';
 import FileUpload from '@/components/FileUpload';
-import { Download, ArrowRight, RefreshCw, CheckCircle2, FileText } from 'lucide-react';
+import { Download, ArrowRight, RefreshCw, CheckCircle2, FileText, Trash2 } from 'lucide-react';
 import PDFProcessor from '@/lib/pdf-processor';
 
 const PDFtoWordPage: React.FC = () => {
@@ -24,7 +24,10 @@ const PDFtoWordPage: React.FC = () => {
     try {
       const processor = PDFProcessor.getInstance();
       const wordBlob = await processor.pdfToWord(file);
-      const wordFile = new File([wordBlob], file.name.replace('.pdf', '') + ".doc", { type: 'application/msword' });
+      // Delivering a true binary .docx file created via Native Engine
+      const wordFile = new File([wordBlob], file.name.replace('.pdf', '') + ".docx", { 
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' 
+      });
       
       const result: ProcessedPDFFile = {
         id: Math.random().toString(36).substr(2, 9),
@@ -38,7 +41,8 @@ const PDFtoWordPage: React.FC = () => {
       setProcessedFile(result);
     } catch (error) {
       console.error('Error converting PDF to Word:', error);
-      alert('Failed to convert to Word. The file might be protected or incompatible.'); 
+      const message = error instanceof Error ? error.message : 'Failed to convert to Word. The file might be protected or incompatible.';
+      alert(message); 
     } finally {
       setProcessing(false);
     }
@@ -52,8 +56,8 @@ const PDFtoWordPage: React.FC = () => {
     link.download = processedFile.name;
     document.body.appendChild(link);
     link.click();
+    url && URL.revokeObjectURL(url);
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
   };
 
   const handleReset = () => {
@@ -66,11 +70,11 @@ const PDFtoWordPage: React.FC = () => {
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="text-center mb-12">
-          <h1 className="text-3xl md:text-5xl font-bold text-gray-800 mb-4 font-serif">
+          <h1 className="text-2xl sm:text-3xl font-bold font-sans text-slate-900 tracking-tight mb-2">
             PDF to Word
           </h1>
-          <p className="text-lg text-gray-600 max-w-2xl mx-auto font-sans">
-            Make DOC files easy to edit by converting them from PDF documents.
+          <p className="text-lg text-text-secondary max-w-2xl mx-auto">
+            Accurately extract text, tables, and images while preserving your document's original layout.
           </p>
         </div>
 
@@ -90,14 +94,15 @@ const PDFtoWordPage: React.FC = () => {
                     </div>
                     <div>
                       <h3 className="font-bold text-gray-800 text-xl">{file.name}</h3>
-                      <p className="text-gray-500 font-medium">{(file.size / 1024).toFixed(1)} KB</p>
+                      <p className="text-gray-500 font-medium tracking-wider text-xs">PDF DOCUMENT • {(file.size / 1024).toFixed(1)} KB</p>
                     </div>
                   </div>
                   <button 
                     onClick={handleReset}
-                    className="text-gray-400 hover:text-red-500 font-bold uppercase text-xs tracking-widest transition-colors"
+                    className="p-2 bg-rose-50 text-rose-500 rounded-xl hover:bg-rose-100 transition-all active:scale-90"
+                    title="Remove file"
                   >
-                    Remove
+                    <Trash2 className="w-5 h-5" />
                   </button>
                 </div>
 
@@ -105,12 +110,12 @@ const PDFtoWordPage: React.FC = () => {
                   <button
                     onClick={handleProcess}
                     disabled={processing}
-                    className="btn btn-primary bg-primary-blue text-white hover:bg-blue-700 px-12 py-5 text-xl flex items-center gap-4 disabled:opacity-50 shadow-xl shadow-primary-blue/20 transition-all hover:scale-105 active:scale-95"
+                    className="w-full btn bg-primary-blue text-white hover:bg-blue-700 py-5 text-xl font-black uppercase tracking-[0.2em] shadow-xl shadow-blue-500/20 active:scale-95 transition-all flex items-center justify-center gap-4 disabled:opacity-50"
                   >
                     {processing ? (
                       <>
                         <RefreshCw className="w-6 h-6 animate-spin" />
-                        Extracting Text...
+                        Generating Ultra-High Quality...
                       </>
                     ) : (
                       <>
@@ -132,7 +137,7 @@ const PDFtoWordPage: React.FC = () => {
                 Conversion Complete!
               </h2>
               <p className="text-gray-600 text-lg mb-10 font-medium">
-                Your PDF has been converted to an editable Word document (Beta).
+                Your PDF has been converted to a professional-grade Word document.
               </p>
 
               <div className="flex flex-col sm:flex-row justify-center gap-5">
@@ -141,7 +146,7 @@ const PDFtoWordPage: React.FC = () => {
                   className="btn btn-primary bg-primary-blue hover:bg-blue-700 px-10 py-5 flex items-center justify-center gap-3 text-lg font-bold shadow-xl shadow-primary-blue/20"
                 >
                   <Download className="w-6 h-6" />
-                  Download Word
+                  Download Word (.docx)
                 </button>
                 <button
                   onClick={handleReset}

@@ -108,7 +108,7 @@ const RemovePagesPage: React.FC = () => {
     <div className="min-h-screen">
       <div className="container mx-auto px-4 py-8">
         <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-text-primary mb-4">
+          <h1 className="text-2xl sm:text-3xl font-bold font-sans text-slate-900 tracking-tight mb-2">
             Remove Pages
           </h1>
           <p className="text-lg text-text-secondary max-w-2xl mx-auto">
@@ -149,10 +149,22 @@ const RemovePagesPage: React.FC = () => {
                               );
                            })}
                         </div>
-                        <div className="flex justify-center">
-                           <button onClick={handleRemove} disabled={processing || removedIndices.length === 0} className="btn bg-primary-red text-white hover:bg-red-700 px-8 py-3">
-                              {processing ? 'Removing Pages...' : 'Remove Pages'}
-                           </button>
+                        <div className="mt-8 text-center">
+                           {removedIndices.length > 0 && (
+                              <p className="text-sm text-gray-600 mb-4">
+                                 {removedIndices.length} page{removedIndices.length > 1 ? 's' : ''} selected for removal
+                              </p>
+                           )}
+                           <button 
+                              onClick={handleRemove} 
+                              disabled={processing || removedIndices.length === 0} 
+                              className="btn bg-red-600 text-white disabled:opacity-50 disabled:cursor-not-allowed px-6 py-3 text-base rounded-xl font-bold shadow-lg"
+                            >
+                              {processing ? 'Removing Pages...' : `Remove ${removedIndices.length > 0 ? removedIndices.length : ''} Page${removedIndices.length !== 1 ? 's' : ''}`}
+                            </button>
+                           {removedIndices.length === 0 && (
+                              <p className="text-sm text-gray-500 mt-3">Click on pages above to select them for removal</p>
+                           )}
                         </div>
                       </>
                    )}
@@ -160,7 +172,7 @@ const RemovePagesPage: React.FC = () => {
               ) : (
                  <div className="text-center bg-white p-12 rounded-xl shadow-strong max-w-2xl mx-auto">
                     <h2 className="text-2xl font-bold mb-4">Pages Removed!</h2>
-                    <button onClick={handleDownload} className="btn bg-primary-red text-white hover:bg-red-700 px-8 py-3"><Download /> Download PDF</button>
+                    <button onClick={handleDownload} className="btn bg-red-600 text-white px-8 py-3 rounded-xl font-bold shadow-lg"><Download /> Download PDF</button>
                  </div>
               )}
            </div>

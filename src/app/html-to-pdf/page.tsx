@@ -30,12 +30,15 @@ const HTMLToPDFPage: React.FC = () => {
       }
       setProcessing(true);
       try {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error('Failed to fetch the URL content.');
+        const response = await fetch(`/api/proxy?url=${encodeURIComponent(url)}`);
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || 'Failed to fetch the URL content.');
+        }
         contentToConvert = await response.text();
-      } catch (err) {
+      } catch (err: any) {
         setProcessing(false);
-        setError('Connection restricted. This URL might be protected or block scraping. Try pasting the raw HTML instead.');
+        setError(err.message || 'Connection restricted. This URL might be protected or block scraping. Try pasting the raw HTML instead.');
         return;
       }
     }

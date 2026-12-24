@@ -98,7 +98,7 @@ const RotatePDFPage: React.FC = () => {
     <div className="min-h-screen">
       <div className="container mx-auto px-4 py-8">
         <div className="text-center mb-8">
-           <h1 className="text-3xl font-bold mb-4">Rotate PDF</h1>
+           <h1 className="text-2xl sm:text-3xl font-bold font-sans text-slate-900 tracking-tight mb-2">Rotate PDF</h1>
            <p className="text-gray-600">Rotate pages in your PDF files.</p>
         </div>
 

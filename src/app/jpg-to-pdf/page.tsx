@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ProcessedPDFFile } from '@/types';
 import FileUpload from '@/components/FileUpload';
 import PDFProcessor from '@/lib/pdf-processor';
@@ -10,6 +10,29 @@ const JpgToPdfPage: React.FC = () => {
   const [files, setFiles] = useState<File[]>([]);
   const [processing, setProcessing] = useState(false);
   const [processedFile, setProcessedFile] = useState<ProcessedPDFFile | null>(null);
+  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+
+  // Convert files to base64 data URLs for preview
+  useEffect(() => {
+    const loadPreviews = async () => {
+      const urls: string[] = [];
+      for (const file of files) {
+        const reader = new FileReader();
+        const dataUrl = await new Promise<string>((resolve) => {
+          reader.onload = (e) => resolve(e.target?.result as string);
+          reader.readAsDataURL(file);
+        });
+        urls.push(dataUrl);
+      }
+      setPreviewUrls(urls);
+    };
+
+    if (files.length > 0) {
+      loadPreviews();
+    } else {
+      setPreviewUrls([]);
+    }
+  }, [files]);
 
   const handleFilesSelected = (newFiles: File[]) => {
     // Filter for images
@@ -63,7 +86,7 @@ const JpgToPdfPage: React.FC = () => {
     <div className="min-h-screen">
       <div className="container mx-auto px-4 py-8">
         <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-text-primary mb-4">
+          <h1 className="text-2xl sm:text-3xl font-bold font-sans text-slate-900 tracking-tight mb-2">
             JPG to PDF
           </h1>
           <p className="text-lg text-text-secondary max-w-2xl mx-auto">
@@ -100,14 +123,14 @@ const JpgToPdfPage: React.FC = () => {
                        {files.map((file, index) => (
                           <div key={index} className="relative group aspect-square bg-gray-100 rounded-lg overflow-hidden border">
                              <img 
-                               src={URL.createObjectURL(file)} 
+                               src={previewUrls[index]} 
                                alt="preview" 
                                className="w-full h-full object-cover" 
-                               onLoad={(e) => URL.revokeObjectURL((e.target as HTMLImageElement).src)}
                              />
                              <button 
                                onClick={() => handleRemoveFile(index)} 
-                               className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                               className="absolute top-2 right-2 bg-red-500 text-white p-1.5 rounded-xl shadow-lg hover:bg-red-600 active:scale-90 transition-all z-10"
+                               title="Remove image"
                              >
                                 <X size={16} />
                              </button>

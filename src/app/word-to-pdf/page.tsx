@@ -42,7 +42,10 @@ const WordToPDFPage: React.FC = () => {
       setProcessedFile(result);
     } catch (error) {
       console.error('Error converting Word to PDF:', error);
-      alert('Failed to convert Word document. Ensure it is a valid .docx file.'); 
+      
+      // Show the actual error message if available
+      const errorMessage = error instanceof Error ? error.message : 'Failed to convert Word document. Ensure it is a valid .docx file.';
+      alert(errorMessage);
     } finally {
       setProcessing(false);
     }
@@ -78,6 +81,8 @@ const WordToPDFPage: React.FC = () => {
                 multiple={false}
                 accept=".docx"
                 onFilesSelected={handleFilesSelected}
+                buttonText="Select Word"
+                fileTypeLabel="DOCX"
               />
             ) : (
               <div className="bg-white/50 rounded-3xl p-8 md:p-10 border border-white/50 shadow-sm">

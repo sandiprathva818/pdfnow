@@ -108,7 +108,7 @@ const RedactPDFPage: React.FC = () => {
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="text-center mb-12">
-          <h1 className="text-3xl md:text-5xl font-bold text-gray-800 mb-4">
+          <h1 className="text-2xl sm:text-3xl font-bold font-sans text-slate-900 tracking-tight mb-2">
             Redact PDF
           </h1>
           <p className="text-lg text-gray-600 max-w-2xl mx-auto">
@@ -155,9 +155,10 @@ const RedactPDFPage: React.FC = () => {
                            >
                               <button 
                                 onClick={() => removeRedaction(red.id)}
-                                className="opacity-0 group-hover:opacity-100 p-1 bg-red-500 text-white rounded-full scale-50 group-hover:scale-100 transition-all"
+                                className="p-1.5 bg-red-600 text-white rounded-lg shadow-xl hover:bg-red-700 active:scale-95 transition-all flex items-center justify-center font-bold"
+                                title="Remove redaction"
                               >
-                                <Trash2 className="w-2 h-2" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                            </div>
                          ))}

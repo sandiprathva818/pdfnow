@@ -1,59 +1,41 @@
-/* Import fonts for PDFNow */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+/* Base styles for PDFNow */
 @import "tailwindcss";
 
 @theme {
-  /* Premium Palette */
+  --font-sans: var(--font-sans), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Refined Architectural Palette */
   --color-primary-blue: #2563eb;
   --color-primary-indigo: #4f46e5;
   --color-primary-violet: #7c3aed;
-  --color-primary-coral: #f43f5e;
-  --color-primary-green: #10b981;
-  --color-primary-orange: #f59e0b;
+  --color-primary-coral: #e11d48;
+  --color-primary-green: #059669;
+  --color-primary-orange: #d97706;
+  --color-primary-yellow: #eab308;
 
   /* Legacy Design Tokens (for compatibility) */
-  --color-text-primary: #171717;
-  --color-text-secondary: #666666;
-  --color-border-subtle: #e5e5e5;
-  --color-border-muted: #d1d1d1;
-  
-  /* Gradients */
-  --bg-gradient-premium: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-  --bg-gradient-blue: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  --bg-gradient-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.4) 100%);
-  
-  /* Glassmorphism Tokens */
-  --glass-blur: blur(12px);
-  --glass-border: rgba(255, 255, 255, 0.4);
-  --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-border-subtle: #e2e8f0;
+  --color-border-muted: #cbd5e1;
 
   /* Shadows */
-  --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.1);
-  --shadow-medium: 0 4px 16px rgba(0, 0, 0, 0.15);
-  --shadow-strong: 0 8px 32px rgba(0, 0, 0, 0.2);
-  --shadow-premium: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
-  --shadow-inner-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+  --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-medium: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+  --shadow-strong: 0 12px 32px -4px rgba(15, 23, 42, 0.08), 0 4px 8px -4px rgba(15, 23, 42, 0.04);
+  --shadow-premium: 0 20px 25px -5px rgba(15, 23, 42, 0.05), 0 8px 10px -6px rgba(15, 23, 42, 0.02);
 
   /* Animations */
-  --animate-float: float 6s ease-in-out infinite;
-  --animate-pulse-slow: pulseSlow 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  --animate-fade-in: fadeIn 0.3s ease-in-out;
+  --animate-fade-in: fadeIn 0.25s ease-out;
   --animate-slide-down: slideDown 0.2s ease-out;
-  
-  @keyframes float {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-10px); }
-  }
-  @keyframes pulseSlow {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.8; }
-  }
+
   @keyframes fadeIn {
-    0% { opacity: 0; }
-    100% { opacity: 1; }
+    0% { opacity: 0; transform: translateY(4px); }
+    100% { opacity: 1; transform: translateY(0); }
   }
   @keyframes slideDown {
-    0% { transform: translateY(-10px); opacity: 0; }
+    0% { transform: translateY(-6px); opacity: 0; }
     100% { transform: translateY(0); opacity: 1; }
   }
 }
@@ -63,8 +45,9 @@ html {
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fafafb;
+  --foreground: #0f172a;
+  --spacing-header-height: 64px;
 }
 
 /* Base styles */
@@ -73,43 +56,49 @@ html {
 }
 
 body {
-  /* @apply bg-background-primary text-text-primary font-sans antialiased; */
-  /* Using usage of classes directly implicitly via tailwind reset/base, but explicit classes can be used on element */
   margin: 0;
   padding: 0;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+/* Subtle architectural dot grid */
+.bg-dot-grid {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 /* Header styles */
 .header {
-  @apply fixed top-0 left-0 right-0 z-50 transition-all duration-300;
-  @apply bg-white/70 backdrop-blur-md border-b border-white/20 shadow-sm;
-  height: 72px;
+  @apply fixed top-0 left-0 right-0 z-50 transition-all duration-200;
+  @apply bg-white/85 backdrop-blur-md border-b border-slate-200/70;
+  height: 64px;
 }
 
 .header.scrolled {
-  @apply bg-white/90 shadow-md;
+  @apply bg-white/95 border-slate-200 shadow-[0_1px_8px_rgba(15,23,42,0.05)];
 }
 
 /* Base utilities */
 .glass-panel {
-  @apply bg-white/60 backdrop-blur-lg border border-white/40 shadow-xl;
+  @apply bg-white border border-slate-200/80 shadow-sm;
 }
 
 /* Button styles */
 .btn {
-  @apply px-6 py-2.5 rounded-xl font-bold transition-all duration-300 cursor-pointer inline-flex items-center gap-2 active:scale-95;
+  @apply px-5 py-2.5 rounded-lg font-semibold text-sm transition-all duration-150 cursor-pointer inline-flex items-center justify-center gap-2 active:scale-[0.98];
 }
 
 .btn-primary {
-  @apply bg-primary-blue text-white shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40 hover:-translate-y-0.5;
+  @apply bg-slate-900 text-white hover:bg-slate-800 shadow-sm;
 }
 
 .btn-secondary {
-  @apply bg-white text-primary-indigo border border-indigo-100 hover:bg-indigo-50/50 hover:border-indigo-200;
+  @apply bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-[0_1px_2px_rgba(15,23,42,0.04)];
 }
 
 .btn-ghost {
-  @apply bg-transparent text-gray-600 hover:bg-gray-100/50 hover:text-primary-blue;
+  @apply bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900;
 }
 
 /* Navigation dropdown */
@@ -193,26 +182,26 @@ body {
 
 /* Tools section */
 .tools {
-  @apply container mx-auto px-4 py-12;
+  @apply max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14;
 }
 
 .tools__filter {
-  @apply flex flex-wrap gap-4 justify-center mb-16;
+  @apply flex flex-wrap gap-2 justify-start;
 }
 
 .tag {
-  @apply px-6 py-2.5 rounded-full text-[13px] font-black uppercase tracking-widest transition-all duration-300;
-  @apply bg-white/50 backdrop-blur-md border border-gray-100 text-gray-400 cursor-pointer shadow-sm hover:shadow-md;
-  @apply hover:bg-white hover:text-gray-900 hover:-translate-y-0.5 active:scale-95;
+  @apply px-3.5 py-1.5 rounded-lg text-[13px] font-medium transition-all duration-150;
+  @apply bg-white border border-slate-200/80 text-slate-600 cursor-pointer;
+  @apply hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300;
 }
 
 .tag.active {
-  @apply bg-gradient-to-r from-blue-600 to-indigo-600 border-transparent text-white shadow-xl shadow-blue-500/30;
-  @apply hover:shadow-blue-500/40;
+  @apply bg-slate-900 border-slate-900 text-white shadow-sm;
+  @apply hover:bg-slate-800 hover:text-white;
 }
 
 .tools__container {
-  @apply grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4;
+  @apply grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4;
 }
 
 .tools__item {
