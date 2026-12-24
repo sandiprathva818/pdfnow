@@ -236,7 +236,7 @@ export class PDFProcessor {
     items.forEach((item: any) => {
       if (!item.text.trim()) return;
       
-      let line = lines.find(l => Math.abs(l.y - item.y) < tolerance);
+      const line = lines.find(l => Math.abs(l.y - item.y) < tolerance);
       if (line) {
         line.items.push(item);
       } else {
@@ -1446,7 +1446,7 @@ export class PDFProcessor {
       </w:sectPr></w:body></w:document>`;
 
       // Build relationship files
-      let relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
         <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
         <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
         </Relationships>`;
@@ -1528,7 +1528,7 @@ export class PDFProcessor {
           ${Array.from({length: numSlides}, (_, i) => `<Relationship Id="rIdSld${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i+1}.xml"/>`).join('')}
         </Relationships>`;
 
-      let presXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      const presXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
         <p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
           <p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rIdMaster1"/></p:sldMasterIdLst>
           <p:sldIdLst>
@@ -1706,7 +1706,9 @@ export class PDFProcessor {
       console.log('Starting PDF to Excel conversion for:', file.name);
       
       // 1. Try direct extraction
-      let { text, isImageBased } = await this.extractTextFromPDF(file);
+      const extraction = await this.extractTextFromPDF(file);
+      let text = extraction.text;
+      const { isImageBased } = extraction;
       
       if (isImageBased || text.trim().length === 0) {
         const ocrResult = await this.ocrPDF(file);

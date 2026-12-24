@@ -284,7 +284,7 @@ const RedactPDFPage: React.FC = () => {
               <div className="bg-red-50 rounded-2xl p-4 border border-red-100 flex gap-3">
                  <ShieldAlert className="w-5 h-5 text-red-500 shrink-0" />
                  <p className="text-[10px] text-red-700 leading-relaxed font-medium">
-                   <strong>IMPORTANT:</strong> Redaction is permanent. The content behind the black rectangles is removed from the document's structure and cannot be recovered.
+                   <strong>IMPORTANT:</strong> Redaction is permanent. The content behind the black rectangles is removed from the document&apos;s structure and cannot be recovered.
                  </p>
               </div>
             </div>

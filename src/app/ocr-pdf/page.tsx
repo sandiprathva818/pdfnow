@@ -161,7 +161,7 @@ const OCRPDFPage: React.FC = () => {
                 </div>
                 <div>
                   <h2 className="text-3xl font-black tracking-tight mb-2">OCR Successful!</h2>
-                  <p className="text-blue-100 font-medium">We've successfully extracted text from {ocrResult.pages.length} pages.</p>
+                  <p className="text-blue-100 font-medium">We&apos;ve successfully extracted text from {ocrResult.pages.length} pages.</p>
                 </div>
               </div>
               

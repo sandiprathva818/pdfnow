@@ -24,10 +24,10 @@ const ApiDocsPage: React.FC = () => {
                <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
                <div className="w-3 h-3 rounded-full bg-green-500"></div>
             </div>
-            <p><span className="text-purple-400">const</span> pdfnow = <span className="text-purple-400">require</span>(<span className="text-green-400">'pdfnow-sdk'</span>);</p>
-            <p className="mt-4"><span className="text-gray-500">// Merge two files</span></p>
+            <p><span className="text-purple-400">const</span> pdfnow = <span className="text-purple-400">require</span>(<span className="text-green-400">&apos;pdfnow-sdk&apos;</span>);</p>
+            <p className="mt-4"><span className="text-gray-500">{'// Merge two files'}</span></p>
             <p><span className="text-purple-400">await</span> pdfnow.merge({'{'}</p>
-            <p className="pl-4">files: [<span className="text-green-400">'file1.pdf'</span>, <span className="text-green-400">'file2.pdf'</span>]</p>
+            <p className="pl-4">files: [<span className="text-green-400">&apos;file1.pdf&apos;</span>, <span className="text-green-400">&apos;file2.pdf&apos;</span>]</p>
             <p>{'}'});</p>
          </div>
       </div>

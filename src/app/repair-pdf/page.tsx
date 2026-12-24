@@ -148,7 +148,7 @@ const RepairPDFPage: React.FC = () => {
                 File Repaired!
               </h2>
               <p className="text-gray-600 mb-8">
-                We've successfully processed and recovered your PDF document.
+                We&apos;ve successfully processed and recovered your PDF document.
               </p>
 
               <div className="flex flex-col sm:flex-row justify-center gap-4">

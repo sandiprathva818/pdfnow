@@ -36,7 +36,19 @@ const UserDashboard = () => {
   const [activity, setActivity] = useState<RecentActivityItem[]>([]);
   const [userName, setUserName] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [pinnedIds, setPinnedIds] = useState<string[]>(DEFAULT_PINNED);
+  const [pinnedIds, setPinnedIds] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return DEFAULT_PINNED;
+    try {
+      const savedPins = window.localStorage.getItem(PINNED_STORAGE_KEY);
+      if (savedPins) {
+        const parsed = JSON.parse(savedPins);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return DEFAULT_PINNED;
+  });
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -49,26 +61,19 @@ const UserDashboard = () => {
       })
       .catch(() => {});
 
-    try {
-      const savedPins = window.localStorage.getItem(PINNED_STORAGE_KEY);
-      if (savedPins) {
-        const parsed = JSON.parse(savedPins);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setPinnedIds(parsed);
-        }
-      }
-    } catch {
-      // Ignore storage errors
-    }
-
-    setActivity(getRecentActivity());
+    const refreshTimer = setTimeout(() => {
+      setActivity(getRecentActivity());
+    }, 0);
 
     const interval = setInterval(() => {
       setActivity(getRecentActivity());
       setTick((t) => t + 1);
     }, 30_000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(refreshTimer);
+      clearInterval(interval);
+    };
   }, []);
 
   const handleDelete = (id: string) => {

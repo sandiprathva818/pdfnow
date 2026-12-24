@@ -18,7 +18,7 @@ const TermsPage: React.FC = () => {
         <p>You are responsible for the content of the files you process. You agree not to upload illegal, harmful, or malicious content.</p>
         
         <h3 className="text-2xl font-bold text-gray-900">3. Limitation of Liability</h3>
-        <p>PDFNow is provided "as is". We are not liable for any damages arising from the use or inability to use our services, including data loss.</p>
+        <p>PDFNow is provided &quot;as is&quot;. We are not liable for any damages arising from the use or inability to use our services, including data loss.</p>
         
         <h3 className="text-2xl font-bold text-gray-900">4. Changes to Terms</h3>
         <p>We reserve the right to modify these terms at any time. Continued use of the service constitutes acceptance of the new terms.</p>

@@ -74,7 +74,7 @@ const PDFtoWordPage: React.FC = () => {
             PDF to Word
           </h1>
           <p className="text-lg text-text-secondary max-w-2xl mx-auto">
-            Accurately extract text, tables, and images while preserving your document's original layout.
+            Accurately extract text, tables, and images while preserving your document&apos;s original layout.
           </p>
         </div>
 
