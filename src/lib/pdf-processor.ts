@@ -1,5 +1,6 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { PDFFile, ProcessedPDFFile, ProcessingOptions } from "@/types";
+import { recordToolActivity } from "@/lib/activity-store";
 
 export class PDFProcessor {
   private static instance: PDFProcessor;
@@ -335,6 +336,12 @@ export class PDFProcessor {
       }
 
       const pdfBytes = await mergedPdf.save();
+      recordToolActivity({
+        toolId: "merge-pdf",
+        toolName: "Merge PDF",
+        fileName: files[0]?.name || "merged.pdf",
+        fileSize: pdfBytes.byteLength,
+      });
       return new Blob([pdfBytes] as any, { type: "application/pdf" });
     } catch (error) {
       console.error("Error merging PDFs:", error);
@@ -376,6 +383,12 @@ export class PDFProcessor {
     try {
       const pdfDoc = await this.loadEditablePDFDocument(file);
       const pdfBytes = await pdfDoc.save({ useObjectStreams: true });
+      recordToolActivity({
+        toolId: "compress-pdf",
+        toolName: "Compress PDF",
+        fileName: file.name,
+        fileSize: pdfBytes.byteLength,
+      });
       return new Blob([pdfBytes] as any, { type: "application/pdf" });
     } catch (error) {
       console.error("Error compressing PDF:", error);
@@ -884,6 +897,12 @@ export class PDFProcessor {
       });
 
       const pdfBytes = await pdfDoc.save();
+      recordToolActivity({
+        toolId: 'add-page-numbers',
+        toolName: 'Add page numbers',
+        fileName: file.name,
+        fileSize: pdfBytes.byteLength,
+      });
       return new Blob([pdfBytes] as any, { type: 'application/pdf' });
     } catch (error) {
       console.error('Error adding page numbers:', error);
@@ -917,6 +936,12 @@ export class PDFProcessor {
       });
 
       const pdfBytes = await pdfDoc.save();
+      recordToolActivity({
+        toolId: 'crop-pdf',
+        toolName: 'Crop PDF',
+        fileName: file.name,
+        fileSize: pdfBytes.byteLength,
+      });
       return new Blob([pdfBytes] as any, { type: 'application/pdf' });
     } catch (error) {
       console.error('Error cropping PDF:', error);
@@ -926,6 +951,7 @@ export class PDFProcessor {
 
   async signPDF(file: File, signatureImage: string, options: {
     pageIndex: number;
+    pageIndices?: number[];
     x: number;
     y: number;
     width: number;
@@ -938,9 +964,17 @@ export class PDFProcessor {
       if (pages.length === 0) {
         throw new Error('The PDF contains no pages.');
       }
-      const safePageIndex = Math.max(0, Math.min(options.pageIndex, pages.length - 1));
-      const page = pages[safePageIndex];
-      const { width: pageWidth, height: pageHeight } = page.getSize();
+
+      const rawIndices =
+        options.pageIndices && options.pageIndices.length > 0
+          ? options.pageIndices
+          : [options.pageIndex];
+
+      const uniqueIndices = Array.from(
+        new Set(
+          rawIndices.map((idx) => Math.max(0, Math.min(idx, pages.length - 1)))
+        )
+      );
 
       const signatureImageBytes = this.dataUrlToUint8Array(signatureImage);
       const isPng = signatureImage.includes('image/png') || !signatureImage.includes('image/jpeg');
@@ -948,19 +982,30 @@ export class PDFProcessor {
         ? await pdfDoc.embedPng(signatureImageBytes)
         : await pdfDoc.embedJpg(signatureImageBytes);
 
-      const drawWidth = Math.min(options.width, pageWidth * 0.6);
-      const drawHeight = Math.min(options.height, pageHeight * 0.4);
-      const drawX = Math.max(12, Math.min(options.x, pageWidth - drawWidth - 12));
-      const drawY = Math.max(12, Math.min(options.y, pageHeight - drawHeight - 12));
+      for (const pageIdx of uniqueIndices) {
+        const page = pages[pageIdx];
+        const { width: pageWidth, height: pageHeight } = page.getSize();
 
-      page.drawImage(embeddedImage, {
-        x: drawX,
-        y: drawY,
-        width: drawWidth,
-        height: drawHeight,
-      });
+        const drawWidth = Math.min(options.width, pageWidth * 0.6);
+        const drawHeight = Math.min(options.height, pageHeight * 0.4);
+        const drawX = Math.max(12, Math.min(options.x, pageWidth - drawWidth - 12));
+        const drawY = Math.max(12, Math.min(options.y, pageHeight - drawHeight - 12));
+
+        page.drawImage(embeddedImage, {
+          x: drawX,
+          y: drawY,
+          width: drawWidth,
+          height: drawHeight,
+        });
+      }
 
       const pdfBytes = await pdfDoc.save();
+      recordToolActivity({
+        toolId: 'sign-pdf',
+        toolName: 'Sign PDF',
+        fileName: file.name,
+        fileSize: pdfBytes.byteLength,
+      });
       return new Blob([pdfBytes] as any, { type: 'application/pdf' });
     } catch (error) {
       console.error('Error signing PDF:', error);
@@ -994,6 +1039,12 @@ export class PDFProcessor {
       });
 
       const pdfBytes = await pdfDoc.save();
+      recordToolActivity({
+        toolId: 'redact-pdf',
+        toolName: 'Redact PDF',
+        fileName: file.name,
+        fileSize: pdfBytes.byteLength,
+      });
       return new Blob([pdfBytes] as any, { type: 'application/pdf' });
     } catch (error) {
       console.error('Error redacting PDF:', error);
@@ -1105,6 +1156,12 @@ export class PDFProcessor {
         }
       }
       const pdfBytes = await pdfDoc.save();
+      recordToolActivity({
+        toolId: 'edit-pdf',
+        toolName: 'Edit PDF',
+        fileName: file.name,
+        fileSize: pdfBytes.byteLength,
+      });
       return new Blob([pdfBytes] as any, { type: 'application/pdf' });
     } catch (error) {
       console.error('Error editing PDF:', error);
@@ -1281,6 +1338,12 @@ export class PDFProcessor {
       // We are updating metadata to reflect the requested level.
       
       const pdfBytes = await pdfDoc.save();
+      recordToolActivity({
+        toolId: 'pdf-to-pdfa',
+        toolName: 'PDF to PDF/A',
+        fileName: file.name,
+        fileSize: pdfBytes.byteLength,
+      });
       return new Blob([pdfBytes] as any, { type: 'application/pdf' });
     } catch (error) {
       console.error("Error converting to PDF/A:", error);

@@ -1,16 +1,19 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { SESSION_COOKIE_NAME, verifySessionToken } from '@/lib/auth';
 
-// Basic in-memory rate limiting (Note: This is per-instance, for production use Redis)
+// Basic in-memory rate limiting
 const rateLimitMap = new Map<string, { count: number; lastReset: number }>();
 const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute
-const MAX_REQUESTS = 100; // 100 requests per minute
+const MAX_REQUESTS = 100;
 
-export function middleware(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || (request as any).ip || '127.0.0.1';
+export async function middleware(request: NextRequest) {
+  const ip =
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    (request as any).ip ||
+    '127.0.0.1';
   const now = Date.now();
-  
-  // Basic Rate Limiting
+
   const rateLimit = rateLimitMap.get(ip) || { count: 0, lastReset: now };
   if (now - rateLimit.lastReset > RATE_LIMIT_WINDOW) {
     rateLimit.count = 1;
@@ -24,40 +27,44 @@ export function middleware(request: NextRequest) {
     return new NextResponse('Too Many Requests', { status: 429 });
   }
 
-  // Route Protection
   const { pathname } = request.nextUrl;
-  
-  // Get auth info from cookies (simulated - in production use proper session management)
-  const authToken = request.cookies.get('auth-token')?.value;
-  const userRole = request.cookies.get('user-role')?.value;
 
-  // Protected routes that require authentication
+  // Verify cryptographically signed HttpOnly session cookie
+  const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const session = await verifySessionToken(sessionToken);
+
   const protectedRoutes = ['/dashboard', '/admin'];
-  const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
+  const isProtectedRoute = protectedRoutes.some((route) => pathname.startsWith(route));
 
   if (isProtectedRoute) {
-    // Check if user is authenticated
-    if (!authToken) {
+    if (!session) {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
       return NextResponse.redirect(loginUrl);
     }
 
-    // Admin routes require admin role
-    if (pathname.startsWith('/admin') && userRole !== 'admin') {
+    if (pathname.startsWith('/admin') && session.role !== 'admin') {
       return NextResponse.redirect(new URL('/dashboard', request.url));
     }
+  }
+
+  // Redirect already authenticated users away from /login and /register
+  if ((pathname === '/login' || pathname === '/register') && session) {
+    return NextResponse.redirect(
+      new URL(session.role === 'admin' ? '/admin/dashboard' : '/dashboard', request.url)
+    );
   }
 
   const response = NextResponse.next();
 
   // Security Headers
   const securityHeaders = {
-    'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self';",
+    'Content-Security-Policy':
+      "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none';",
     'X-Frame-Options': 'DENY',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Permissions-Policy': 'camera=(), microphone=(), geolocations=()',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
   };
 

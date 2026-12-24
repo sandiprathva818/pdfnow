@@ -201,7 +201,7 @@ const AddPageNumbersPage: React.FC = () => {
                 </div>
               </motion.div>
             ) : (
-              <div className="flex flex-col h-[85vh] bg-white rounded-[2.5rem] shadow-[0_30px_70px_rgba(0,0,0,0.1)] border border-gray-100 overflow-hidden animate-in fade-in zoom-in duration-500">
+              <div className="flex flex-col lg:h-[calc(100vh-190px)] lg:min-h-[540px] lg:max-h-[760px] bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
                 {/* Pro Header */}
                 <div className="h-20 border-b border-gray-100 flex items-center justify-between px-8 bg-white/80 backdrop-blur-md z-20">
                   <div className="flex items-center gap-6">
@@ -229,9 +229,9 @@ const AddPageNumbersPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex-1 flex overflow-hidden relative">
+                <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
                   {/* Left Sidebar - Thumbnails */}
-                  <div className="w-64 bg-gray-50/50 border-r border-gray-100 flex flex-col overflow-hidden">
+                  <div className="hidden lg:flex w-56 xl:w-64 bg-gray-50/50 border-r border-gray-100 flex-col overflow-hidden">
                     <div className="p-6 border-b border-gray-100 bg-white">
                       <div className="flex items-center gap-3">
                         <Files className="w-4 h-4 text-blue-600" />
@@ -339,7 +339,7 @@ const AddPageNumbersPage: React.FC = () => {
                   </div>
 
                   {/* Right Sidebar - Settings */}
-                  <div className="w-80 bg-white border-l border-gray-100 flex flex-col overflow-hidden">
+                  <div className="w-full lg:w-80 bg-white border-t lg:border-t-0 lg:border-l border-gray-100 flex flex-col overflow-hidden">
                     <div className="p-6 border-b border-gray-100">
                       <div className="flex items-center gap-3">
                         <Settings2 className="w-4 h-4 text-blue-600" />

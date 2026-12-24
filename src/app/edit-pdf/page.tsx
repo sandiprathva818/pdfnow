@@ -253,7 +253,7 @@ const EditPDFPage: React.FC = () => {
       fullWidth
     >
         {!processedFile ? (
-          <div className="flex flex-col h-[calc(100vh-200px)] min-h-[600px] bg-white rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-gray-100 overflow-hidden">
+          <div className="flex flex-col lg:h-[calc(100vh-190px)] lg:min-h-[540px] lg:max-h-[760px] bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
             {!file ? (
               <div className="flex-1 flex items-center justify-center p-12">
                  <div className="max-w-2xl w-full">
@@ -334,9 +334,9 @@ const EditPDFPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex-1 flex overflow-hidden relative">
+                <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
                   {/* Left Sidebar - Thumbnails */}
-                  <div className="w-64 bg-gray-50/50 border-r border-gray-100 flex flex-col overflow-hidden">
+                  <div className="hidden lg:flex w-56 xl:w-64 bg-gray-50/50 border-r border-gray-100 flex-col overflow-hidden">
                     <div className="p-6 border-b border-gray-100 bg-white">
                       <h3 className="text-xs font-black text-gray-900 uppercase tracking-[0.2em]">Pages</h3>
                     </div>
@@ -477,7 +477,7 @@ const EditPDFPage: React.FC = () => {
                   </div>
 
                   {/* Right Sidebar - Layers & Configuration */}
-                  <div className="w-80 bg-white border-l border-gray-100 flex flex-col overflow-hidden">
+                  <div className="w-full lg:w-80 bg-white border-t lg:border-t-0 lg:border-l border-gray-100 flex flex-col overflow-hidden">
                     <div className="p-6 border-b border-gray-100">
                       <h3 className="text-xs font-black text-gray-900 uppercase tracking-[0.2em]">Layers</h3>
                     </div>

@@ -1,142 +1,195 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
-import { Mail, Lock, ArrowRight, Info } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { useRouter } from 'next/navigation';
-import { sanitizeString } from '@/lib/protection';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Mail, Lock, ArrowRight, ArrowLeft, Eye, EyeOff, ShieldCheck, RefreshCw, AlertCircle } from 'lucide-react';
 
-const LoginPage: React.FC = () => {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    const sanitizedEmail = sanitizeString(email);
-    const sanitizedPassword = sanitizeString(password);
-    
-    // Get credentials from environment variables (fallback to defaults for demo)
-    const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'admin@pdfnow.com';
-    const adminPassword = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || 'admin123';
-    const userEmail = process.env.NEXT_PUBLIC_USER_EMAIL || 'user@pdfnow.com';
-    const userPassword = process.env.NEXT_PUBLIC_USER_PASSWORD || 'user123';
-    
-    // Role-based simulation
-    if (sanitizedEmail === adminEmail && sanitizedPassword === adminPassword) {
-      // Set auth cookies for admin
-      document.cookie = 'auth-token=admin-token-123; path=/; max-age=86400'; // 24 hours
-      document.cookie = 'user-role=admin; path=/; max-age=86400';
-      router.push('/admin/dashboard');
-    } else if (sanitizedEmail === userEmail && sanitizedPassword === userPassword) {
-      // Set auth cookies for regular user
-      document.cookie = 'auth-token=user-token-456; path=/; max-age=86400';
-      document.cookie = 'user-role=user; path=/; max-age=86400';
-      router.push('/dashboard');
-    } else {
-      setError('Invalid email or password.');
+    setLoading(true);
+    setError('');
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || 'Invalid email or password.');
+        return;
+      }
+
+      const redirectParam = searchParams.get('redirect');
+      // Prevent open redirect: only allow internal relative paths starting with '/'
+      const safeRedirect =
+        redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
+          ? redirectParam
+          : data.redirectTo || '/dashboard';
+
+      router.push(safeRedirect);
+      router.refresh();
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f8f9fa] px-4 py-12 relative overflow-hidden">
-      {/* Background decoration */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 opacity-40">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 blur-[120px] rounded-full" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-50 blur-[120px] rounded-full" />
+    <div className="min-h-screen bg-[#FAFAFB] bg-dot-grid flex flex-col justify-between px-4 py-6 sm:py-8">
+      {/* Top Navigation */}
+      <div className="w-full max-w-[420px] mx-auto flex items-center justify-between">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-200 transition-all"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Back to home</span>
+        </Link>
+
+        <Link href="/" className="inline-flex items-center gap-2">
+          <div className="w-7 h-7 bg-blue-600 rounded-md flex items-center justify-center text-white">
+            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="8" y1="13" x2="16" y2="13" />
+              <line x1="8" y1="17" x2="13" y2="17" />
+            </svg>
+          </div>
+          <span className="text-[15px] font-bold tracking-tight text-slate-900">
+            PDF<span className="text-blue-600">Now</span>
+          </span>
+        </Link>
       </div>
 
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
-        className="w-full max-w-md z-10"
-      >
-        <div className="bg-white p-12 rounded-[2.5rem] shadow-[0_25px_80px_-20px_rgba(0,0,0,0.1)] border border-gray-100/50">
-          <div className="text-center mb-10">
-            <motion.div 
-              initial={{ y: -10, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.2 }}
-              className="w-16 h-16 bg-[#3b82f6] rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-blue-500/20"
-            >
-               <span className="font-bold text-white text-2xl">P</span>
-            </motion.div>
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight leading-none mb-3">Welcome Back</h1>
-            <p className="text-gray-400 font-medium text-base">Sign in to continue to PDFNow</p>
+      {/* Login Card */}
+      <div className="w-full max-w-[420px] mx-auto my-auto py-6">
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_12px_36px_-12px_rgba(15,23,42,0.08)] p-6 sm:p-8">
+          <div className="mb-6">
+            <h1 className="text-2xl font-bold font-sans text-slate-900 tracking-tight mb-1">
+              Sign in to PDFNow
+            </h1>
+            <p className="text-sm text-slate-500">
+              Access your workspace and saved document tools.
+            </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <motion.div 
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                className="p-4 bg-blue-50 border border-blue-100 rounded-xl text-blue-600 text-xs font-bold flex items-center gap-2 mb-2"
-              >
-                <Info size={14} />
-                {error}
-              </motion.div>
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs font-medium flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{error}</span>
+              </div>
             )}
 
-            <div className="space-y-2">
-              <label className="block text-sm font-bold text-gray-700 ml-1">Email Address</label>
-              <div className="relative group">
-                <div className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#3b82f6] transition-colors pointer-events-none">
-                  <Mail size={22} strokeWidth={1.5} />
-                </div>
-                <input 
-                  type="email" 
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                Email address
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="email"
                   value={email}
-                  placeholder=""
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-14 pr-6 py-4 bg-white border-2 border-gray-50 rounded-2xl outline-none focus:border-[#3b82f6]/30 focus:bg-white transition-all font-medium text-gray-900 placeholder:text-gray-300"
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 outline-none focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition-all"
                   required
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-sm font-bold text-gray-700 ml-1">Password</label>
-                <Link href="#" className="text-xs font-bold text-[#3b82f6] hover:underline">Forgot?</Link>
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-medium text-slate-700">
+                  Password
+                </label>
+                <Link href="/contact" className="text-xs font-medium text-blue-600 hover:underline">
+                  Need help?
+                </Link>
               </div>
-              <div className="relative group">
-                <div className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#3b82f6] transition-colors pointer-events-none">
-                  <Lock size={22} strokeWidth={1.5} />
-                </div>
-                <input 
-                  type="password" 
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
                   value={password}
-                  placeholder=""
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-14 pr-6 py-4 bg-white border-2 border-gray-50 rounded-2xl outline-none focus:border-[#3b82f6]/30 focus:bg-white transition-all font-medium text-gray-900 placeholder:text-gray-300"
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  className="w-full pl-10 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 outline-none focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition-all"
                   required
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 
-            <button 
-              type="submit" 
-              className="w-full py-5 bg-[#3b82f6] text-white rounded-2xl font-black text-base flex items-center justify-center gap-2 hover:bg-[#2563eb] shadow-xl shadow-blue-500/20 active:scale-[0.98] transition-all group mt-4"
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full btn btn-primary py-2.5 text-sm mt-2 disabled:opacity-60"
             >
-               Login <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+              {loading ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  Signing in...
+                </>
+              ) : (
+                <>
+                  Sign in
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
             </button>
           </form>
 
-          <div className="mt-12 pt-8 border-t border-gray-50 text-center">
-            <p className="text-gray-500 font-bold">
-              Don't have an account?{' '}
-              <Link href="/register" className="text-[#3b82f6] hover:underline transition-all">
-                Create Account
+          <div className="mt-6 pt-5 border-t border-slate-100 text-center">
+            <p className="text-xs sm:text-sm text-slate-500">
+              Don&apos;t have an account?{' '}
+              <Link href="/register" className="font-semibold text-blue-600 hover:underline">
+                Create account
               </Link>
             </p>
           </div>
         </div>
-      </motion.div>
+      </div>
+
+      {/* Security Footer */}
+      <div className="w-full max-w-[420px] mx-auto text-center">
+        <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+          Protected by HttpOnly signed sessions &amp; 256-bit TLS
+        </span>
+      </div>
     </div>
+  );
+}
+
+const LoginPage: React.FC = () => {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#FAFAFB]" />}>
+      <LoginForm />
+    </Suspense>
   );
 };
 

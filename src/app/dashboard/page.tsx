@@ -1,225 +1,327 @@
 'use client';
 
-import React from 'react';
-import DashboardNavbar from '@/components/DashboardNavbar';
-import AnalyticsCard from '@/components/AnalyticsCard';
-import { motion } from 'framer-motion';
-import { FileText, Save, Clock, Sparkles, ArrowRight, Download, Trash2, LayoutGrid, List } from 'lucide-react';
+import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
-import ModernModal from '@/components/ModernModal';
+import {
+  Clock,
+  Trash2,
+  ArrowRight,
+  ShieldCheck,
+  FileText,
+  Search,
+  Star,
+} from 'lucide-react';
+import DashboardNavbar from '@/components/DashboardNavbar';
+import {
+  RecentActivityItem,
+  getRecentActivity,
+  deleteRecentActivityItem,
+  clearRecentActivity,
+  formatRemainingTime,
+} from '@/lib/activity-store';
+import { getToolIconMeta } from '@/lib/tool-icons';
+import { TOOLS } from '@/lib/tools';
+
+const PINNED_STORAGE_KEY = 'pdfnow_pinned_tools_v1';
+const DEFAULT_PINNED = ['merge-pdf', 'compress-pdf', 'pdf-to-word', 'sign-pdf', 'split-pdf', 'edit-pdf'];
+
+function formatBytes(bytes?: number): string {
+  if (!bytes) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
 
 const UserDashboard = () => {
-  const [history, setHistory] = React.useState([
-    { id: 1, name: 'Financial_Report_Q4.pdf', type: 'Merge PDF', size: '2.4 MB', date: 'Oct 24, 2026', status: 'Completed' },
-    { id: 2, name: 'Resume_Draft_v2.docx', type: 'PDF to Word', size: '1.1 MB', date: 'Oct 23, 2026', status: 'Completed' },
-    { id: 3, name: 'Scanned_Receipts.zip', type: 'Split PDF', size: '840 KB', date: 'Oct 22, 2026', status: 'Completed' },
-    { id: 4, name: 'Legal_Contract_Final.pdf', type: 'Lock PDF', size: '5.2 MB', date: 'Oct 21, 2026', status: 'Completed' },
-  ]);
+  const [activity, setActivity] = useState<RecentActivityItem[]>([]);
+  const [userName, setUserName] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [pinnedIds, setPinnedIds] = useState<string[]>(DEFAULT_PINNED);
+  const [, setTick] = useState(0);
 
-  const [isLoadingMore, setIsLoadingMore] = React.useState(false);
-  const [viewMode, setViewMode] = React.useState<'grid' | 'list'>('grid');
-  
-  // Modal State
-  const [modalConfig, setModalConfig] = React.useState({
-    isOpen: false,
-    title: '',
-    message: '',
-    type: 'info' as 'info' | 'danger' | 'success',
-    onConfirm: undefined as (() => void) | undefined,
-    icon: undefined as React.ReactNode | undefined,
-  });
+  useEffect(() => {
+    fetch('/api/auth/me')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.user?.name) {
+          setUserName(data.user.name);
+        }
+      })
+      .catch(() => {});
 
-  const stats = [
-    { title: 'Files Processed', value: '142', change: 24.8, isPositive: true, icon: <FileText size={24} />, color: 'blue' as const },
-    { title: 'Storage Saved', value: '1.2 GB', change: 15.2, isPositive: true, icon: <Save size={24} />, color: 'indigo' as const },
-    { title: 'Active Tools', value: '12', change: 5.4, isPositive: true, icon: <LayoutGrid size={24} />, color: 'orange' as const },
-    { title: 'Time Saved', value: '4.5 hrs', change: 10.1, isPositive: true, icon: <Clock size={24} />, color: 'green' as const },
-  ];
+    try {
+      const savedPins = window.localStorage.getItem(PINNED_STORAGE_KEY);
+      if (savedPins) {
+        const parsed = JSON.parse(savedPins);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setPinnedIds(parsed);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
 
-  const handleClearHistory = () => {
-    setModalConfig({
-      isOpen: true,
-      title: 'Clear History',
-      message: 'Are you sure you want to permanently clear all your activity history? This action cannot be undone.',
-      type: 'danger',
-      onConfirm: () => setHistory([]),
-      icon: undefined,
+    setActivity(getRecentActivity());
+
+    const interval = setInterval(() => {
+      setActivity(getRecentActivity());
+      setTick((t) => t + 1);
+    }, 30_000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleDelete = (id: string) => {
+    setActivity(deleteRecentActivityItem(id));
+  };
+
+  const handleClearAll = () => {
+    clearRecentActivity();
+    setActivity([]);
+  };
+
+  const togglePin = (toolId: string) => {
+    setPinnedIds((prev) => {
+      const next = prev.includes(toolId)
+        ? prev.filter((id) => id !== toolId)
+        : [...prev, toolId];
+      try {
+        window.localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
     });
   };
 
-  const handleDelete = (id: number) => {
-    setModalConfig({
-      isOpen: true,
-      title: 'Delete Activity',
-      message: 'Do you want to remove this record from your dashboard?',
-      type: 'danger',
-      onConfirm: () => setHistory(prev => prev.filter(item => item.id !== id)),
-      icon: undefined,
-    });
-  };
+  const pinnedTools = useMemo(
+    () => TOOLS.filter((t) => pinnedIds.includes(t.id)).slice(0, 6),
+    [pinnedIds]
+  );
 
-  const handleDownload = (name: string) => {
-    setModalConfig({
-      isOpen: true,
-      title: 'Download Started',
-      message: `Preparing ${name} for download... Your file will be ready in a moment.`,
-      type: 'success',
-      onConfirm: undefined,
-      icon: <Download size={32} />,
-    });
-  };
+  const filteredActivity = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return activity;
+    return activity.filter(
+      (item) =>
+        item.fileName.toLowerCase().includes(q) ||
+        item.toolName.toLowerCase().includes(q)
+    );
+  }, [activity, searchQuery]);
 
-  const handleLoadMore = () => {
-    setIsLoadingMore(true);
-    setTimeout(() => {
-      const moreItems = [
-        { id: Date.now(), name: 'Project_Scope_v1.pdf', type: 'Compress PDF', size: '4.2 MB', date: 'Oct 20, 2026', status: 'Completed' },
-        { id: Date.now() + 1, name: 'Invoices_October.zip', type: 'Merge PDF', size: '12.4 MB', date: 'Oct 19, 2026', status: 'Completed' },
-      ];
-      setHistory(prev => [...prev, ...moreItems]);
-      setIsLoadingMore(false);
-    }, 800);
-  };
+  const totalLocalBytes = useMemo(
+    () => activity.reduce((sum, item) => sum + (item.fileSize || 0), 0),
+    [activity]
+  );
 
   return (
-    <div className="min-h-screen bg-gray-50/50">
-      <DashboardNavbar role="user" />
-      
-      <main className="p-8 max-w-[1400px] mx-auto space-y-10">
-        <ModernModal
-          isOpen={modalConfig.isOpen}
-          onClose={() => setModalConfig(prev => ({ ...prev, isOpen: false }))}
-          onConfirm={modalConfig.onConfirm}
-          title={modalConfig.title}
-          message={modalConfig.message}
-          type={modalConfig.type}
-          confirmText={modalConfig.type === 'danger' ? 'Delete' : 'OK'}
-          icon={modalConfig.icon}
-        />
-        {/* Welcome Section */}
-        <section className="flex flex-col md:flex-row md:items-center justify-between gap-8 pb-4 border-b border-gray-100">
-           <div className="relative">
-              <div className="absolute -top-4 -left-4 w-12 h-12 bg-blue-100/50 blur-2xl rounded-full" />
-              <h1 className="text-4xl font-black text-gray-900 tracking-tight relative">
-                Hello, <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600">Sandip</span>
-              </h1>
-              <p className="text-gray-500 font-medium mt-1">Here's your personal PDF insight summary</p>
-           </div>
-           
-           <div className="flex items-center gap-4">
-              <div className="bg-white p-2 rounded-2xl border border-gray-100 shadow-sm flex gap-1">
-                 <button 
-                  onClick={() => setViewMode('grid')}
-                  className={`p-2 rounded-xl transition-all ${viewMode === 'grid' ? 'bg-gray-50 text-primary-blue shadow-inner' : 'text-gray-400 hover:bg-gray-50'}`}
-                 >
-                   <LayoutGrid size={20} />
-                 </button>
-                 <button 
-                  onClick={() => setViewMode('list')}
-                  className={`p-2 rounded-xl transition-all ${viewMode === 'list' ? 'bg-gray-50 text-primary-blue shadow-inner' : 'text-gray-400 hover:bg-gray-50'}`}
-                 >
-                   <List size={20} />
-                 </button>
-              </div>
-              <Link href="/" className="btn btn-primary px-8 py-3 text-sm flex items-center gap-2 group shadow-xl shadow-blue-500/20">
-                 Start a new tool <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
-              </Link>
-           </div>
-        </section>
+    <div className="min-h-screen bg-[#FAFAFB]">
+      <DashboardNavbar role="user" userName={userName} />
 
-        {/* Stats Grid */}
-        <section className={viewMode === 'grid' ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" : "flex flex-col gap-4"}>
-          {stats.map((stat, i) => (
-            <AnalyticsCard key={i} {...stat} isListView={viewMode === 'list'} />
-          ))}
-        </section>
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold font-sans text-slate-900 tracking-tight">
+              {userName ? `${userName}'s Workspace` : 'Recent Activity'}
+            </h1>
+            <p className="text-sm text-slate-500 mt-1">
+              Your recent PDF activity and quick-access tools in this browser.
+            </p>
+          </div>
 
-        <section className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-           {/* Recent Activity Table */}
-           <div className="lg:col-span-2 bg-white rounded-[2.5rem] p-10 border border-gray-100 shadow-[0_15px_35px_-10px_rgba(0,0,0,0.05)]">
-              <div className="flex items-center justify-between mb-10">
-                 <div>
-                    <h2 className="text-2xl font-black text-gray-900 tracking-tight leading-none mb-2">Recent Activity</h2>
-                    <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">History of your processed files</p>
-                 </div>
-                 <button 
-                  onClick={handleClearHistory}
-                  className="text-[11px] font-black uppercase tracking-widest text-gray-400 hover:text-primary-blue transition-colors disabled:opacity-30"
-                  disabled={history.length === 0}
-                 >
-                   Clear History
-                 </button>
-              </div>
+          <Link href="/#tools" className="btn btn-primary text-sm self-start sm:self-auto">
+            Open a PDF tool
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
 
-              <div className="space-y-4">
-                 {history.length === 0 ? (
-                    <div className="py-20 text-center">
-                       <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                          <Clock className="text-gray-300" size={32} />
-                       </div>
-                       <p className="text-sm font-bold text-gray-400 uppercase tracking-widest">No activity found</p>
+        {/* Zero-Server-Storage & 2-Hour Auto-Delete Notice */}
+        <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-4 flex items-start gap-3">
+          <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+            <ShieldCheck className="w-4 h-4" />
+          </div>
+          <div className="text-xs sm:text-sm text-emerald-950 leading-relaxed">
+            <span className="font-semibold">Zero server storage:</span> Uploaded and processed documents are never saved on our servers. Recent activity records below stay only in your browser and are{' '}
+            <span className="font-semibold">automatically deleted after 2 hours</span>.
+          </div>
+        </div>
+
+        {/* Personal 2-Hour Summary */}
+        <div className="grid grid-cols-3 gap-3 sm:gap-4">
+          <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <div className="text-[11px] font-medium text-slate-500">Recent Files (2h)</div>
+            <div className="text-xl font-bold font-mono text-slate-900 mt-1">{activity.length}</div>
+          </div>
+          <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <div className="text-[11px] font-medium text-slate-500">Processed Size</div>
+            <div className="text-xl font-bold font-mono text-slate-900 mt-1">{formatBytes(totalLocalBytes)}</div>
+          </div>
+          <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <div className="text-[11px] font-medium text-slate-500">Auto-Delete</div>
+            <div className="text-xl font-bold font-mono text-emerald-600 mt-1">2 hrs</div>
+          </div>
+        </div>
+
+        {/* Quick-Access Tools */}
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-4 sm:p-5">
+          <div className="flex items-center justify-between mb-3.5">
+            <h2 className="text-sm font-semibold text-slate-900">Quick Tools</h2>
+            <Link href="/#tools" className="text-xs font-medium text-blue-600 hover:underline">
+              View all {TOOLS.length}
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            {pinnedTools.map((tool) => {
+              const iconMeta = getToolIconMeta(tool.icon || tool.id, 'w-4 h-4');
+              return (
+                <div
+                  key={tool.id}
+                  className="group relative flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200/80 hover:border-blue-300 hover:bg-slate-50/70 transition-all"
+                >
+                  <Link href={tool.path} className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div className={`w-8 h-8 rounded-lg border flex items-center justify-center flex-shrink-0 ${iconMeta.color}`}>
+                      {iconMeta.char ? (
+                        <span className="text-[8px] font-bold font-mono">{iconMeta.char}</span>
+                      ) : (
+                        iconMeta.icon
+                      )}
                     </div>
-                 ) : (
-                    history.map((item, i) => (
-                      <motion.div 
-                        key={item.id}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: i * 0.1 }}
-                        layout
-                        className="group flex flex-col sm:flex-row sm:items-center justify-between p-5 rounded-3xl hover:bg-gray-50/80 transition-all border border-transparent hover:border-gray-100"
-                      >
-                         <div className="flex items-center gap-5">
-                            <div className="w-12 h-12 bg-white rounded-2xl border border-gray-100 shadow-sm flex items-center justify-center text-primary-blue group-hover:scale-110 transition-transform">
-                               <FileText size={22} />
-                            </div>
-                            <div>
-                               <h4 className="font-black text-gray-900 leading-tight mb-1">{item.name}</h4>
-                               <div className="flex items-center gap-3 text-xs font-bold text-gray-400">
-                                  <span>{item.type}</span>
-                                  <div className="w-1 h-1 bg-gray-200 rounded-full" />
-                                  <span>{item.size}</span>
-                                  <div className="w-1 h-1 bg-gray-200 rounded-full" />
-                                  <span>{item.date}</span>
-                               </div>
-                            </div>
-                         </div>
-                         
-                         <div className="flex items-center gap-2 mt-4 sm:mt-0 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button 
-                              onClick={() => handleDownload(item.name)}
-                              className="p-2.5 text-gray-400 hover:text-primary-blue hover:bg-white rounded-xl transition-all shadow-sm border border-transparent hover:border-gray-100"
-                            >
-                               <Download size={18} />
-                            </button>
-                            <button 
-                              onClick={() => handleDelete(item.id)}
-                              className="p-2.5 text-gray-400 hover:text-rose-500 hover:bg-white rounded-xl transition-all shadow-sm border border-transparent hover:border-gray-100"
-                            >
-                               <Trash2 size={18} />
-                            </button>
-                         </div>
-                      </motion.div>
-                    ))
-                 )}
-              </div>
-              
-              <button 
-                onClick={handleLoadMore}
-                disabled={isLoadingMore || history.length === 0}
-                className="mt-10 w-full py-4 bg-gray-50/50 hover:bg-gray-50 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] text-gray-400 transition-all border border-dashed border-gray-200 disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                 {isLoadingMore ? (
-                    <div className="w-4 h-4 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin" />
-                 ) : null}
-                 {isLoadingMore ? 'Loading...' : 'Load more activity'}
-              </button>
-           </div>
+                    <span className="text-xs font-semibold text-slate-800 group-hover:text-blue-600 truncate">
+                      {tool.name}
+                    </span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => togglePin(tool.id)}
+                    title="Unpin quick tool"
+                    className="text-amber-400 hover:text-slate-400 p-0.5 flex-shrink-0 cursor-pointer"
+                  >
+                    <Star className="w-3.5 h-3.5 fill-current" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
 
-           {/* User Sidebar Info */}
-           <div className="space-y-8">
+        {/* Recent Activity List */}
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4 text-slate-400" />
+              <h2 className="text-sm font-semibold text-slate-900">
+                Recent Activity ({filteredActivity.length})
+              </h2>
             </div>
-        </section>
+
+            <div className="flex items-center gap-3">
+              {activity.length > 0 && (
+                <div className="relative w-full sm:w-52">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Filter activity..."
+                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-500"
+                  />
+                </div>
+              )}
+
+              {activity.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleClearAll}
+                  className="text-xs font-medium text-slate-500 hover:text-red-600 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
+          </div>
+
+          {filteredActivity.length === 0 ? (
+            <div className="py-12 px-6 text-center">
+              <div className="w-11 h-11 bg-slate-100 rounded-xl flex items-center justify-center mx-auto mb-3 text-slate-400">
+                <FileText className="w-5 h-5" />
+              </div>
+              <p className="text-sm font-semibold text-slate-900 mb-1">
+                {searchQuery ? 'No matching activity' : 'No recent activity'}
+              </p>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto mb-5">
+                {searchQuery
+                  ? 'Try a different filename or tool name.'
+                  : 'When you process a PDF with any tool, a temporary record appears here and auto-deletes after 2 hours.'}
+              </p>
+              {!searchQuery && (
+                <Link href="/#tools" className="btn btn-secondary text-xs px-4 py-2">
+                  Browse PDF tools
+                </Link>
+              )}
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {filteredActivity.map((item) => {
+                const iconMeta = getToolIconMeta(item.toolId, 'w-4 h-4');
+                const sizeText = item.fileSize ? formatBytes(item.fileSize) : '';
+                return (
+                  <div
+                    key={item.id}
+                    className="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div
+                        className={`w-9 h-9 rounded-lg border flex items-center justify-center flex-shrink-0 ${iconMeta.color}`}
+                      >
+                        {iconMeta.char ? (
+                          <span className="text-[9px] font-bold font-mono">{iconMeta.char}</span>
+                        ) : (
+                          iconMeta.icon
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-slate-900 truncate">
+                          {item.fileName}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 mt-0.5">
+                          <Link
+                            href={`/${item.toolId}`}
+                            className="font-medium text-blue-600 hover:underline"
+                          >
+                            {item.toolName}
+                          </Link>
+                          {sizeText && (
+                            <>
+                              <span>·</span>
+                              <span>{sizeText}</span>
+                            </>
+                          )}
+                          <span>·</span>
+                          <span>{new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                      <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-mono">
+                        {formatRemainingTime(item.expiresAt)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(item.id)}
+                        aria-label="Delete activity record"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </main>
     </div>
   );

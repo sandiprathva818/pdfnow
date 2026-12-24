@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { TOOLS, FILTER_TAGS } from '@/lib/tools';
 import ToolCard from './ToolCard';
 import { Search, ShieldCheck, Zap, Lock } from 'lucide-react';
@@ -8,6 +8,18 @@ import { Search, ShieldCheck, Zap, Lock } from 'lucide-react';
 const ToolsGrid: React.FC = () => {
   const [activeFilter, setActiveFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [disabledTools, setDisabledTools] = useState<string[]>([]);
+
+  useEffect(() => {
+    fetch('/api/tools/status', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.disabledTools)) {
+          setDisabledTools(data.disabledTools);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const filteredTools = useMemo(() => {
     let list = TOOLS;
@@ -83,7 +95,11 @@ const ToolsGrid: React.FC = () => {
         {/* Tools Grid */}
         <div className="tools__container">
           {filteredTools.map((tool) => (
-            <ToolCard key={tool.id} tool={tool} />
+            <ToolCard
+              key={tool.id}
+              tool={tool}
+              isMaintenance={disabledTools.includes(tool.id)}
+            />
           ))}
         </div>
 

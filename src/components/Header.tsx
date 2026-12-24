@@ -2,20 +2,31 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ChevronDown,
   Menu,
   X,
   ArrowRight,
+  User,
+  LogOut,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TOOLS } from '@/lib/tools';
 import { getToolIconMeta } from '@/lib/tool-icons';
 
+interface AuthUser {
+  name: string;
+  email: string;
+  role: 'admin' | 'user';
+}
+
 const Header = () => {
+  const router = useRouter();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState<string | null>(null);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const dropdownRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
 
   useEffect(() => {
@@ -25,6 +36,28 @@ const Header = () => {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.authenticated && data?.user) {
+          setAuthUser(data.user);
+        } else {
+          setAuthUser(null);
+        }
+      })
+      .catch(() => setAuthUser(null));
+  }, []);
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    setAuthUser(null);
+    setIsMenuOpen(false);
+    router.refresh();
+  };
+
+  const dashboardPath = authUser?.role === 'admin' ? '/admin/dashboard' : '/dashboard';
 
   const toolCategories = [
     {
@@ -194,18 +227,40 @@ const Header = () => {
         {/* Right Side Actions */}
         <div className="flex items-center gap-2">
           <div className="hidden lg:flex items-center gap-2">
-            <Link
-              href="/login"
-              className="px-3.5 py-2 text-[13px] font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100/70 transition-colors"
-            >
-              Log in
-            </Link>
-            <Link
-              href="/register"
-              className="px-4 py-2 text-[13px] font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg transition-colors shadow-sm"
-            >
-              Get started
-            </Link>
+            {authUser ? (
+              <>
+                <Link
+                  href={dashboardPath}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-[13px] font-medium text-slate-700 hover:text-slate-900 bg-slate-100/80 hover:bg-slate-200/70 border border-slate-200/80 transition-colors"
+                >
+                  <User className="w-3.5 h-3.5 text-blue-600" />
+                  <span>{authUser.name}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Log out</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="px-3.5 py-2 text-[13px] font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100/70 transition-colors"
+                >
+                  Log in
+                </Link>
+                <Link
+                  href="/register"
+                  className="px-4 py-2 text-[13px] font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg transition-colors shadow-sm"
+                >
+                  Get started
+                </Link>
+              </>
+            )}
           </div>
 
           <button
@@ -255,12 +310,35 @@ const Header = () => {
                 ))}
 
                 <div className="pt-4 border-t border-slate-200 flex flex-col gap-2.5">
-                  <Link href="/login" onClick={() => setIsMenuOpen(false)} className="btn btn-secondary justify-center">
-                    Log in
-                  </Link>
-                  <Link href="/register" onClick={() => setIsMenuOpen(false)} className="btn btn-primary justify-center">
-                    Get started
-                  </Link>
+                  {authUser ? (
+                    <>
+                      <Link
+                        href={dashboardPath}
+                        onClick={() => setIsMenuOpen(false)}
+                        className="btn btn-secondary justify-center"
+                      >
+                        <User className="w-4 h-4 text-blue-600" />
+                        {authUser.name} ({authUser.role === 'admin' ? 'Admin' : 'Dashboard'})
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="btn btn-secondary justify-center text-red-600 border-red-200 hover:bg-red-50"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        Log out
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <Link href="/login" onClick={() => setIsMenuOpen(false)} className="btn btn-secondary justify-center">
+                        Log in
+                      </Link>
+                      <Link href="/register" onClick={() => setIsMenuOpen(false)} className="btn btn-primary justify-center">
+                        Get started
+                      </Link>
+                    </>
+                  )}
                 </div>
               </div>
             </motion.div>
