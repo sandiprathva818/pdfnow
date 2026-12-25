@@ -6,7 +6,7 @@ export async function GET(request: NextRequest) {
   const session = await verifySessionToken(token);
 
   if (!session) {
-    return NextResponse.json({ authenticated: false, user: null }, { status: 401 });
+    return NextResponse.json({ authenticated: false, user: null }, { status: 200 });
   }
 
   return NextResponse.json({

@@ -114,6 +114,7 @@ const Header = () => {
   };
 
   return (
+    <>
     <header className={`header ${isScrolled ? 'scrolled' : ''}`}>
       <nav className="h-full flex items-center justify-between px-4 sm:px-6 lg:px-8 max-w-[1280px] mx-auto">
         {/* Brand */}
@@ -224,128 +225,128 @@ const Header = () => {
           </Link>
         </div>
 
-        {/* Right Side Actions */}
-        <div className="flex items-center gap-2">
-          <div className="hidden lg:flex items-center gap-2">
-            {authUser ? (
-              <>
-                <Link
-                  href={dashboardPath}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-[13px] font-medium text-slate-700 hover:text-slate-900 bg-slate-100/80 hover:bg-slate-200/70 border border-slate-200/80 transition-colors"
-                >
-                  <User className="w-3.5 h-3.5 text-blue-600" />
-                  <span>{authUser.name}</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Log out</span>
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  className="px-3.5 py-2 text-[13px] font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100/70 transition-colors"
-                >
-                  Log in
-                </Link>
-                <Link
-                  href="/register"
-                  className="px-4 py-2 text-[13px] font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg transition-colors shadow-sm"
-                >
-                  Get started
-                </Link>
-              </>
-            )}
-          </div>
+        {/* Right Side Actions (visible on mobile, tablet & desktop) */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {authUser ? (
+            <>
+              <Link
+                href={dashboardPath}
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium text-slate-700 hover:text-slate-900 bg-slate-100/80 hover:bg-slate-200/70 border border-slate-200/80 transition-colors"
+              >
+                <User className="w-3.5 h-3.5 text-blue-600" />
+                <span className="max-w-[80px] sm:max-w-none truncate">{authUser.name}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Log out</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-[13px] font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100/70 transition-colors whitespace-nowrap"
+              >
+                Log in
+              </Link>
+              <Link
+                href="/register"
+                className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-[13px] font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg transition-colors shadow-sm whitespace-nowrap"
+              >
+                Get started
+              </Link>
+            </>
+          )}
 
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label="Toggle navigation menu"
-            className="lg:hidden w-9 h-9 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900"
+            className="lg:hidden w-9 h-9 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 ml-0.5"
           >
             {isMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
         </div>
-
-        {/* Mobile Menu */}
-        <AnimatePresence>
-          {isMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: -12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.15 }}
-              className="lg:hidden fixed inset-0 top-[64px] bg-white z-40 overflow-y-auto border-t border-slate-200"
-            >
-              <div className="p-5 space-y-6 pb-24">
-                {toolCategories.map((category) => (
-                  <div key={category.id} className="space-y-3">
-                    <h4 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                      {category.title}
-                    </h4>
-                    <div className="grid grid-cols-2 gap-2">
-                      {category.tools.map((tool) => {
-                        const iconData = getIconData(tool.icon, tool.id);
-                        return (
-                          <Link
-                            key={tool.id}
-                            href={tool.path}
-                            className="flex items-center gap-2.5 p-2 rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors"
-                            onClick={() => setIsMenuOpen(false)}
-                          >
-                            <div className={`w-7 h-7 flex-shrink-0 border ${iconData.color} rounded-md flex items-center justify-center text-[8px] font-bold font-mono`}>
-                              {iconData.char || iconData.icon}
-                            </div>
-                            <span className="text-[13px] font-medium text-slate-700 truncate">{tool.name}</span>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-
-                <div className="pt-4 border-t border-slate-200 flex flex-col gap-2.5">
-                  {authUser ? (
-                    <>
-                      <Link
-                        href={dashboardPath}
-                        onClick={() => setIsMenuOpen(false)}
-                        className="btn btn-secondary justify-center"
-                      >
-                        <User className="w-4 h-4 text-blue-600" />
-                        {authUser.name} ({authUser.role === 'admin' ? 'Admin' : 'Dashboard'})
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={handleLogout}
-                        className="btn btn-secondary justify-center text-red-600 border-red-200 hover:bg-red-50"
-                      >
-                        <LogOut className="w-4 h-4" />
-                        Log out
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <Link href="/login" onClick={() => setIsMenuOpen(false)} className="btn btn-secondary justify-center">
-                        Log in
-                      </Link>
-                      <Link href="/register" onClick={() => setIsMenuOpen(false)} className="btn btn-primary justify-center">
-                        Get started
-                      </Link>
-                    </>
-                  )}
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </nav>
     </header>
+
+    {/* Mobile & Tablet Menu (rendered outside header so fixed inset-0 is viewport-relative) */}
+    <AnimatePresence>
+      {isMenuOpen && (
+        <motion.div
+          initial={{ opacity: 0, y: -12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -12 }}
+          transition={{ duration: 0.15 }}
+          className="lg:hidden fixed inset-0 top-[64px] bg-white z-50 overflow-y-auto border-t border-slate-200"
+        >
+          <div className="p-5 space-y-6 pb-24">
+            {/* Account Actions at Top */}
+            <div className="pb-4 border-b border-slate-200 flex flex-col gap-2.5">
+              {authUser ? (
+                <>
+                  <Link
+                    href={dashboardPath}
+                    onClick={() => setIsMenuOpen(false)}
+                    className="btn btn-secondary justify-center"
+                  >
+                    <User className="w-4 h-4 text-blue-600" />
+                    {authUser.name} ({authUser.role === 'admin' ? 'Admin' : 'Dashboard'})
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="btn btn-secondary justify-center text-red-600 border-red-200 hover:bg-red-50"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Log out
+                  </button>
+                </>
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Link href="/login" onClick={() => setIsMenuOpen(false)} className="btn btn-secondary justify-center">
+                    Log in
+                  </Link>
+                  <Link href="/register" onClick={() => setIsMenuOpen(false)} className="btn btn-primary justify-center">
+                    Get started
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {toolCategories.map((category) => (
+              <div key={category.id} className="space-y-3">
+                <h4 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                  {category.title}
+                </h4>
+                <div className="grid grid-cols-2 gap-2">
+                  {category.tools.map((tool) => {
+                    const iconData = getIconData(tool.icon, tool.id);
+                    return (
+                      <Link
+                        key={tool.id}
+                        href={tool.path}
+                        className="flex items-center gap-2.5 p-2 rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors"
+                        onClick={() => setIsMenuOpen(false)}
+                      >
+                        <div className={`w-7 h-7 flex-shrink-0 border ${iconData.color} rounded-md flex items-center justify-center text-[8px] font-bold font-mono`}>
+                          {iconData.char || iconData.icon}
+                        </div>
+                        <span className="text-[13px] font-medium text-slate-700 truncate">{tool.name}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+    </>
   );
 };
 
