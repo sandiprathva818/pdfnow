@@ -2,6 +2,7 @@ export interface SessionPayload {
   email: string;
   name: string;
   role: 'admin' | 'user';
+  avatarUrl?: string;
   exp: number;
 }
 
@@ -126,4 +127,50 @@ export async function verifyPasswordHash(password: string, storedHash: string): 
     diff |= candidate.charCodeAt(i) ^ hashB64.charCodeAt(i);
   }
   return diff === 0;
+}
+
+export async function signPasswordResetToken(
+  email: string,
+  passwordFingerprint: string
+): Promise<string> {
+  const payload = {
+    email: email.toLowerCase(),
+    fp: passwordFingerprint.slice(0, 16),
+    exp: Date.now() + 15 * 60 * 1000, // 15 minutes
+  };
+  const enc = new TextEncoder();
+  const payloadB64 = toBase64Url(enc.encode(JSON.stringify(payload)));
+  const key = await getHmacKey('sign');
+  const sigBuffer = await crypto.subtle.sign('HMAC', key, enc.encode(payloadB64));
+  const sigB64 = toBase64Url(new Uint8Array(sigBuffer));
+  return `${payloadB64}.${sigB64}`;
+}
+
+export async function verifyPasswordResetToken(
+  token: string
+): Promise<{ email: string; fp: string } | null> {
+  if (!token || !token.includes('.')) return null;
+  try {
+    const [payloadB64, sigB64] = token.split('.');
+    if (!payloadB64 || !sigB64) return null;
+
+    const enc = new TextEncoder();
+    const key = await getHmacKey('verify');
+    const sigBytes = fromBase64Url(sigB64);
+    const valid = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      sigBytes as unknown as BufferSource,
+      enc.encode(payloadB64)
+    );
+    if (!valid) return null;
+
+    const decoded = JSON.parse(new TextDecoder().decode(fromBase64Url(payloadB64)));
+    if (!decoded?.email || !decoded?.exp || decoded.exp < Date.now()) {
+      return null;
+    }
+    return { email: String(decoded.email), fp: String(decoded.fp || '') };
+  } catch {
+    return null;
+  }
 }

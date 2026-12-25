@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { ArrowLeft, Wrench } from 'lucide-react';
 
 const HIDDEN_PREFIXES = ['/dashboard', '/admin'];
-const HIDDEN_EXACT = ['/', '/login', '/register'];
+const HIDDEN_EXACT = ['/', '/login', '/register', '/forgot-password', '/reset-password'];
 
 const ToolTopBar: React.FC = () => {
   const pathname = usePathname();

@@ -106,17 +106,17 @@ const PDFPreview: React.FC<PDFPreviewProps> = ({
     <div className={`pdf-preview ${className}`}>
       <div className="bg-white rounded-lg shadow-soft overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-border-subtle">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-primary-blue rounded-lg flex items-center justify-center">
-              <svg className="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <div className="flex items-center justify-between gap-3 p-3 sm:p-4 border-b border-border-subtle">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="w-9 h-9 bg-primary-blue rounded-lg flex items-center justify-center flex-shrink-0">
+              <svg className="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                 <polyline points="14,2 14,8 20,8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </div>
-            <div>
-              <h3 className="font-medium text-text-primary text-sm">{file.name}</h3>
-              <p className="text-xs text-text-secondary">{formatFileSize(file.size)}</p>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-medium text-text-primary text-xs sm:text-sm truncate">{file.name}</h3>
+              <p className="text-[11px] text-text-secondary">{formatFileSize(file.size)}</p>
             </div>
           </div>
           
@@ -134,8 +134,8 @@ const PDFPreview: React.FC<PDFPreviewProps> = ({
         </div>
 
         {/* Controls */}
-        <div className="flex items-center justify-between p-4 bg-gray-50 border-b border-border-light">
-          <div className="flex items-center space-x-2">
+        <div className="flex items-center justify-between gap-2 p-2.5 sm:p-4 bg-gray-50 border-b border-border-light">
+          <div className="flex items-center gap-1 sm:gap-2">
             <button
               onClick={handleZoomOut}
               disabled={scale <= 0.5}
@@ -144,7 +144,7 @@ const PDFPreview: React.FC<PDFPreviewProps> = ({
             >
               <ZoomOut className="w-4 h-4" />
             </button>
-            <span className="text-sm font-medium text-text-primary min-w-[60px] text-center">
+            <span className="text-xs sm:text-sm font-medium text-text-primary min-w-[48px] text-center">
               {Math.round(scale * 100)}%
             </span>
             <button
@@ -157,21 +157,21 @@ const PDFPreview: React.FC<PDFPreviewProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center">
             <button
               onClick={handleDownload}
               disabled={loading || !canvasUrl}
-              className="btn btn-secondary text-sm"
+              className="btn btn-secondary text-xs sm:text-sm px-3 py-1.5 sm:px-4 sm:py-2"
               aria-label="Download current page"
             >
-              <Download className="w-4 h-4" />
-              Download
+              <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span>Download</span>
             </button>
           </div>
         </div>
 
         {/* Canvas Container */}
-        <div className="relative bg-gray-100 overflow-auto max-h-[600px] flex items-center justify-center">
+        <div className="relative bg-gray-100 overflow-auto max-h-[520px] p-2 sm:p-4 flex items-start justify-center">
           {loading && (
             <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-10">
               <div className="loading-spinner w-8 h-8"></div>
@@ -186,35 +186,35 @@ const PDFPreview: React.FC<PDFPreviewProps> = ({
           
           <canvas
             ref={canvasRef}
-            className="shadow-medium"
+            className="shadow-medium max-w-full h-auto"
             style={{ display: !loading && totalPages > 0 ? 'block' : 'none' }}
           />
         </div>
 
         {/* Page Navigation */}
         {totalPages > 0 && (
-          <div className="flex items-center justify-between p-4 bg-gray-50 border-t border-border-light">
+          <div className="flex items-center justify-between gap-2 p-2.5 sm:p-4 bg-gray-50 border-t border-border-light">
             <button
               onClick={handlePrevious}
               disabled={currentPage <= 1}
-              className="btn btn-secondary flex items-center space-x-2 disabled:opacity-50"
+              className="btn btn-secondary text-xs sm:text-sm px-3 py-1.5 sm:px-4 sm:py-2 disabled:opacity-50"
               aria-label="Previous page"
             >
               <ChevronLeft className="w-4 h-4" />
-              Previous
+              <span>Prev</span>
             </button>
             
-            <div className="text-sm font-medium text-text-primary">
+            <div className="text-xs sm:text-sm font-medium text-text-primary">
               Page {currentPage} of {totalPages}
             </div>
             
             <button
               onClick={handleNext}
               disabled={currentPage >= totalPages}
-              className="btn btn-secondary flex items-center space-x-2 disabled:opacity-50"
+              className="btn btn-secondary text-xs sm:text-sm px-3 py-1.5 sm:px-4 sm:py-2 disabled:opacity-50"
               aria-label="Next page"
             >
-              Next
+              <span>Next</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>

@@ -10,6 +10,7 @@ import {
   FileText,
   Search,
   Star,
+  AlertTriangle,
 } from 'lucide-react';
 import DashboardNavbar from '@/components/DashboardNavbar';
 import {
@@ -32,9 +33,19 @@ function formatBytes(bytes?: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+function formatDeleteCountdown(deleteScheduledAt: number): string {
+  const diffMs = Math.max(0, deleteScheduledAt - Date.now());
+  const totalMins = Math.ceil(diffMs / 60000);
+  const hrs = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  return `${hrs}h ${mins}m remaining`;
+}
+
 const UserDashboard = () => {
   const [activity, setActivity] = useState<RecentActivityItem[]>([]);
   const [userName, setUserName] = useState<string>('');
+  const [deleteScheduledAt, setDeleteScheduledAt] = useState<number | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [pinnedIds, setPinnedIds] = useState<string[]>(() => {
     if (typeof window === 'undefined') return DEFAULT_PINNED;
@@ -52,11 +63,12 @@ const UserDashboard = () => {
   const [, setTick] = useState(0);
 
   useEffect(() => {
-    fetch('/api/auth/me')
+    fetch('/api/auth/me', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data?.user?.name) {
-          setUserName(data.user.name);
+        if (data?.user) {
+          if (data.user.name) setUserName(data.user.name);
+          setDeleteScheduledAt(data.user.deleteScheduledAt ?? null);
         }
       })
       .catch(() => {});
@@ -99,6 +111,18 @@ const UserDashboard = () => {
     });
   };
 
+  const handleCancelDelete = async () => {
+    setDeleteLoading(true);
+    try {
+      const res = await fetch('/api/auth/delete-account', { method: 'DELETE' });
+      if (res.ok) {
+        setDeleteScheduledAt(null);
+      }
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
   const pinnedTools = useMemo(
     () => TOOLS.filter((t) => pinnedIds.includes(t.id)).slice(0, 6),
     [pinnedIds]
@@ -121,9 +145,33 @@ const UserDashboard = () => {
 
   return (
     <div className="min-h-screen bg-[#FAFAFB]">
-      <DashboardNavbar role="user" userName={userName} />
+      <DashboardNavbar
+        role="user"
+        userName={userName}
+        onDeleteScheduledChange={(val) => setDeleteScheduledAt(val)}
+      />
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        {/* Scheduled Deletion Warning Banner */}
+        {deleteScheduledAt && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <div className="text-xs sm:text-sm text-amber-950">
+                <span className="font-semibold">Account scheduled for deletion:</span> Your account will be permanently deleted after the 48-hour grace period ({formatDeleteCountdown(deleteScheduledAt)}).
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleCancelDelete}
+              disabled={deleteLoading}
+              className="btn btn-secondary text-xs px-3.5 py-2 whitespace-nowrap self-start sm:self-auto"
+            >
+              Cancel Deletion
+            </button>
+          </div>
+        )}
+
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -131,7 +179,7 @@ const UserDashboard = () => {
               {userName ? `${userName}'s Workspace` : 'Recent Activity'}
             </h1>
             <p className="text-sm text-slate-500 mt-1">
-              Your recent PDF activity and quick-access tools in this browser.
+              Your recent PDF activity and quick-access tools. Click your profile above for password or account settings.
             </p>
           </div>
 
@@ -247,7 +295,7 @@ const UserDashboard = () => {
           </div>
 
           {filteredActivity.length === 0 ? (
-            <div className="py-12 px-6 text-center">
+            <div className="py-10 px-6 text-center">
               <div className="w-11 h-11 bg-slate-100 rounded-xl flex items-center justify-center mx-auto mb-3 text-slate-400">
                 <FileText className="w-5 h-5" />
               </div>

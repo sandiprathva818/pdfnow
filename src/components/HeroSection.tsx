@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { TOOLS } from '@/lib/tools';
 import { getToolIconMeta } from '@/lib/tool-icons';
+import SeasonalWishBanner from './SeasonalWishBanner';
 
 const QUICK_TOOL_IDS = [
   { id: 'merge-pdf', name: 'Merge PDF', hint: 'Combine multiple PDFs', path: '/merge-pdf' },
@@ -76,6 +77,7 @@ const HeroSection = () => {
       />
 
       <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+        <SeasonalWishBanner />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
           {/* Left Column: Editorial Copy & Actions */}
           <div className="lg:col-span-7 text-left">

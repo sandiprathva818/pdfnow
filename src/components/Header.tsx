@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -14,11 +14,16 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { TOOLS } from '@/lib/tools';
 import { getToolIconMeta } from '@/lib/tool-icons';
+import { getActiveHoliday } from '@/lib/seasonal';
+import UserAvatar from './UserAvatar';
+
+const emptySubscribe = () => () => {};
 
 interface AuthUser {
   name: string;
   email: string;
   role: 'admin' | 'user';
+  avatarUrl?: string | null;
 }
 
 const Header = () => {
@@ -28,6 +33,8 @@ const Header = () => {
   const [isDropdownOpen, setIsDropdownOpen] = useState<string | null>(null);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const dropdownRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
+  const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const activeHoliday = isClient ? getActiveHoliday() : null;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -118,8 +125,43 @@ const Header = () => {
     <header className={`header ${isScrolled ? 'scrolled' : ''}`}>
       <nav className="h-full flex items-center justify-between px-4 sm:px-6 lg:px-8 max-w-[1280px] mx-auto">
         {/* Brand */}
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white shadow-[0_1px_2px_rgba(37,99,235,0.3)] group-hover:bg-blue-700 transition-colors">
+        <Link href="/" className="flex items-center gap-2.5 group relative">
+          <div className="relative w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white shadow-[0_1px_2px_rgba(37,99,235,0.3)] group-hover:bg-blue-700 transition-colors">
+            {activeHoliday === 'christmas' && (
+              <svg
+                className="w-7 h-6 absolute -top-3 -left-1.5 -rotate-12 pointer-events-none drop-shadow-sm"
+                viewBox="0 0 36 28"
+                fill="none"
+                aria-hidden="true"
+              >
+                {/* Single Seamless Red Hat */}
+                <path
+                  d="M5 19.5C7 9.5 15 4.5 28.5 8C25.5 10.5 22.5 13 22 19.5H5Z"
+                  fill="#EF4444"
+                />
+                {/* Soft Highlight */}
+                <path
+                  d="M9 15C11.5 10.5 17 8 24 8.5"
+                  stroke="#FCA5A5"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                  opacity="0.6"
+                />
+                {/* White Brim */}
+                <rect x="3" y="18.5" width="21" height="5" rx="2.5" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="0.9" />
+                {/* Animated Pom-Pom at Tip */}
+                <motion.circle
+                  cx="29"
+                  cy="8.5"
+                  r="3.2"
+                  fill="#FFFFFF"
+                  stroke="#E2E8F0"
+                  strokeWidth="0.9"
+                  animate={{ y: [0, -1.5, 0], scale: [1, 1.08, 1] }}
+                  transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                />
+              </svg>
+            )}
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
               <polyline points="14 2 14 8 20 8" />
@@ -231,9 +273,14 @@ const Header = () => {
             <>
               <Link
                 href={dashboardPath}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium text-slate-700 hover:text-slate-900 bg-slate-100/80 hover:bg-slate-200/70 border border-slate-200/80 transition-colors"
+                className="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium text-slate-700 hover:text-slate-900 bg-slate-100/80 hover:bg-slate-200/70 border border-slate-200/80 transition-colors"
               >
-                <User className="w-3.5 h-3.5 text-blue-600" />
+                <UserAvatar
+                  name={authUser.name}
+                  email={authUser.email}
+                  avatarUrl={authUser.avatarUrl}
+                  size="sm"
+                />
                 <span className="max-w-[80px] sm:max-w-none truncate">{authUser.name}</span>
               </Link>
               <button

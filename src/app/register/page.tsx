@@ -4,6 +4,30 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { User, Mail, Lock, ArrowRight, ArrowLeft, Eye, EyeOff, ShieldCheck, RefreshCw, AlertCircle } from 'lucide-react';
+import { isDisposableEmail } from '@/lib/disposable-emails';
+
+function GoogleIcon() {
+  return (
+    <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.09.73-2.48 1.16-4.22 1.16-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.02 21.14 7.19 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.02 14.01c-.25-.73-.39-1.51-.39-2.31s.14-1.58.39-2.31V6.25H1.01C.37 7.53 0 8.97 0 11.7s.37 4.17 1.01 5.45l4.01-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.79 0 3.4.62 4.67 1.83l3.5-3.5C18.07 1.19 15.3 0 12 0 7.19 0 3.02 2.86 1.01 6.25l4.01 3.14C6 6.94 8.75 4.75 12 4.75Z"
+      />
+    </svg>
+  );
+}
 
 const RegisterPage: React.FC = () => {
   const router = useRouter();
@@ -16,8 +40,20 @@ const RegisterPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError('');
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('Please enter a valid email address (e.g. Gmail or Yahoo).');
+      return;
+    }
+
+    if (isDisposableEmail(cleanEmail)) {
+      setError('Temporary or disposable email addresses are not allowed. Please use a valid permanent email like Gmail or Yahoo.');
+      return;
+    }
+
+    setLoading(true);
 
     try {
       const res = await fetch('/api/auth/register', {
@@ -71,7 +107,7 @@ const RegisterPage: React.FC = () => {
       {/* Register Card */}
       <div className="w-full max-w-[420px] mx-auto my-auto py-6">
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_12px_36px_-12px_rgba(15,23,42,0.08)] p-6 sm:p-8">
-          <div className="mb-6">
+          <div className="mb-5">
             <h1 className="text-2xl font-bold font-sans text-slate-900 tracking-tight mb-1">
               Create your account
             </h1>
@@ -80,10 +116,27 @@ const RegisterPage: React.FC = () => {
             </p>
           </div>
 
+          {/* Google Sign Up */}
+          <a
+            href="/api/auth/google"
+            className="w-full btn btn-secondary py-2.5 text-sm font-medium mb-4"
+          >
+            <GoogleIcon />
+            Continue with Google
+          </a>
+
+          <div className="relative flex items-center justify-center mb-4">
+            <div className="border-t border-slate-200 w-full" />
+            <span className="bg-white px-3 text-[11px] font-medium text-slate-400 uppercase tracking-wider">
+              or
+            </span>
+            <div className="border-t border-slate-200 w-full" />
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs font-medium flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs font-medium flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
@@ -98,7 +151,7 @@ const RegisterPage: React.FC = () => {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Sandip Rathva"
+                  placeholder="Your name"
                   autoComplete="name"
                   className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 outline-none focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition-all"
                   required
@@ -115,7 +168,15 @@ const RegisterPage: React.FC = () => {
                 <input
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setEmail(val);
+                    if (val.includes('@') && isDisposableEmail(val)) {
+                      setError('Temporary or disposable email addresses are not allowed. Please use a valid permanent email like Gmail or Yahoo.');
+                    } else if (error.includes('email')) {
+                      setError('');
+                    }
+                  }}
                   placeholder="you@example.com"
                   autoComplete="email"
                   className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 outline-none focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition-all"
