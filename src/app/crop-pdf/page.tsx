@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { PDFFile, ProcessedPDFFile } from '@/types';
 import FileUpload from '@/components/FileUpload';
 import PDFPreview from '@/components/PDFPreview';
-import { Download, ArrowRight, RefreshCw, CheckCircle2, Crop as CropIcon, MoveVertical, Scissors, AlertCircle } from 'lucide-react';
+import { Download, ArrowRight, RefreshCw, CheckCircle2, Crop as CropIcon, MoveVertical, Scissors, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import PDFProcessor from '@/lib/pdf-processor';
 import ToolPageLayout from '@/components/ToolPageLayout';
 import { TOOLS } from '@/lib/tools';
@@ -15,6 +15,12 @@ const CropPDFPage: React.FC = () => {
   const [processing, setProcessing] = useState(false);
   const [processedFile, setProcessedFile] = useState<ProcessedPDFFile | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [pdfDoc, setPdfDoc] = useState<any>(null);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [pageSize, setPageSize] = useState({ width: 612, height: 792 });
   
   const toolInfo = TOOLS.find(t => t.id === 'crop-pdf')!;
 
@@ -26,7 +32,23 @@ const CropPDFPage: React.FC = () => {
     right: 50
   });
 
-  const handleFilesSelected = (newFiles: File[]) => {
+  const renderPreviewPage = async (doc: any, pageNum: number) => {
+    setPreviewLoading(true);
+    try {
+      const processor = PDFProcessor.getInstance();
+      const page = await doc.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 1.0 });
+      setPageSize({ width: viewport.width, height: viewport.height });
+      const img = await processor.pageToImage(doc, pageNum, 'png', 1.5);
+      setPreviewImage(img);
+    } catch (err) {
+      console.error('Error rendering crop preview:', err);
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const handleFilesSelected = async (newFiles: File[]) => {
     if (newFiles.length === 0) return;
     
     const selectedFile = newFiles[0];
@@ -40,6 +62,22 @@ const CropPDFPage: React.FC = () => {
     
     setFile(pdfFile);
     setErrorMessage(null);
+    setCurrentPage(1);
+    try {
+      const processor = PDFProcessor.getInstance();
+      const doc = await processor.loadPDF(selectedFile);
+      setPdfDoc(doc);
+      setTotalPages(doc.numPages);
+      await renderPreviewPage(doc, 1);
+    } catch (err) {
+      console.error('Error loading PDF for crop preview:', err);
+    }
+  };
+
+  const handlePageChange = async (nextPage: number) => {
+    if (!pdfDoc || nextPage < 1 || nextPage > totalPages) return;
+    setCurrentPage(nextPage);
+    await renderPreviewPage(pdfDoc, nextPage);
   };
 
   const handleCrop = async () => {
@@ -116,33 +154,68 @@ const CropPDFPage: React.FC = () => {
                       <Scissors className="w-4 h-4 text-blue-600 shrink-0" />
                       <span className="truncate">{file.name}</span>
                     </span>
-                    <button
-                      type="button"
-                      onClick={handleReset}
-                      className="text-xs font-medium text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition-colors shrink-0"
-                    >
-                      Remove
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {totalPages > 1 && (
+                        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-700">
+                          <button
+                            type="button"
+                            onClick={() => handlePageChange(currentPage - 1)}
+                            disabled={currentPage <= 1 || previewLoading}
+                            className="p-0.5 disabled:opacity-30 hover:text-slate-900"
+                            aria-label="Previous page"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="tabular-nums px-1 font-medium">{currentPage} / {totalPages}</span>
+                          <button
+                            type="button"
+                            onClick={() => handlePageChange(currentPage + 1)}
+                            disabled={currentPage >= totalPages || previewLoading}
+                            className="p-0.5 disabled:opacity-30 hover:text-slate-900"
+                            aria-label="Next page"
+                          >
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="text-xs font-medium text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition-colors"
+                      >
+                        Remove
+                      </button>
+                    </div>
                   </div>
                    
                   <div className="flex-1 p-6 sm:p-10 bg-slate-100/70 flex items-center justify-center overflow-auto">
                     {/* Visual Crop Guide */}
-                    <div className="relative bg-white shadow-md border border-slate-200 rounded-sm overflow-hidden w-full max-w-[340px] sm:max-w-[380px] aspect-[400/560]">
-                      <div className="absolute inset-0 bg-slate-900/35 pointer-events-none" />
+                    <div
+                      className="relative bg-white shadow-md border border-slate-200 rounded-sm overflow-hidden w-full max-w-[360px] sm:max-w-[400px]"
+                      style={{ aspectRatio: `${pageSize.width} / ${pageSize.height}` }}
+                    >
+                      {previewImage ? (
+                        <img
+                          src={previewImage}
+                          alt={`Page ${currentPage} preview`}
+                          className="w-full h-full object-contain block select-none pointer-events-none"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-xs text-slate-400">
+                          {previewLoading ? 'Loading page preview...' : 'Preview unavailable'}
+                        </div>
+                      )}
                       
                       <motion.div 
                         layout
-                        className="absolute bg-white border-2 border-blue-600 shadow-[0_0_0_9999px_rgba(15,23,42,0.3)] z-10"
+                        className="absolute bg-transparent border-2 border-blue-600 shadow-[0_0_0_9999px_rgba(15,23,42,0.45)] z-10 pointer-events-none"
                         style={{
-                          top: `${(margins.top / 600) * 100}%`,
-                          bottom: `${(margins.bottom / 600) * 100}%`,
-                          left: `${(margins.left / 400) * 100}%`,
-                          right: `${(margins.right / 400) * 100}%`,
+                          top: `${Math.min(90, (margins.top / pageSize.height) * 100)}%`,
+                          bottom: `${Math.min(90, (margins.bottom / pageSize.height) * 100)}%`,
+                          left: `${Math.min(90, (margins.left / pageSize.width) * 100)}%`,
+                          right: `${Math.min(90, (margins.right / pageSize.width) * 100)}%`,
                         }}
                       >
-                        <div className="absolute inset-0 flex items-center justify-center opacity-10">
-                          <CropIcon className="w-16 h-16 text-blue-600" />
-                        </div>
                         <div className="absolute -top-1 -left-1 w-3.5 h-3.5 border-t-4 border-l-4 border-blue-600 rounded-tl-sm" />
                         <div className="absolute -top-1 -right-1 w-3.5 h-3.5 border-t-4 border-r-4 border-blue-600 rounded-tr-sm" />
                         <div className="absolute -bottom-1 -left-1 w-3.5 h-3.5 border-b-4 border-l-4 border-blue-600 rounded-bl-sm" />
