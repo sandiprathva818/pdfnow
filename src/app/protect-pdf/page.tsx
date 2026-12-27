@@ -33,6 +33,7 @@ const ProtectPDFPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const toolInfo = TOOLS.find((t: any) => t.id === 'protect-pdf')!;
 
@@ -111,15 +112,16 @@ const ProtectPDFPage: React.FC = () => {
   const handleProtect = async () => {
     if (!file) return;
     if (password !== confirmPassword) {
-      alert("Passwords do not match!");
+      setErrorMessage('Passwords do not match.');
       return;
     }
     if (password.length < 3) {
-      alert("Password is too short for safe protection.");
+      setErrorMessage('Please enter a password with at least 3 characters.');
       return;
     }
     
     setProcessing(true);
+    setErrorMessage(null);
     
     try {
       const processor = PDFProcessor.getInstance();
@@ -138,7 +140,7 @@ const ProtectPDFPage: React.FC = () => {
       setProcessedFile(result);
     } catch (error: any) {
       console.error('Error protecting PDF:', error);
-      alert(error.message || 'Failed to protect PDF. The file might already be restricted.'); 
+      setErrorMessage(error?.message || 'Failed to protect PDF. The file might already be restricted.');
     } finally {
       setProcessing(false);
     }
@@ -185,65 +187,62 @@ const ProtectPDFPage: React.FC = () => {
           <div className={`transition-all duration-500 ${file ? 'opacity-100' : 'max-w-3xl mx-auto'}`}>
             {!file ? (
               <motion.div 
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-white rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-gray-50 overflow-hidden"
+                className="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden p-5 sm:p-8"
               >
-                <div className="p-12">
-                   <FileUpload 
-                    multiple={false}
-                    onFilesSelected={handleFilesSelected}
-                   />
-                </div>
+                <FileUpload 
+                  multiple={false}
+                  onFilesSelected={handleFilesSelected}
+                />
               </motion.div>
             ) : (
               <div className="flex flex-col lg:h-[calc(100vh-190px)] lg:min-h-[540px] lg:max-h-[760px] bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-                {/* Pro Header */}
-                <div className="h-20 border-b border-gray-100 flex items-center justify-between px-8 bg-white/80 backdrop-blur-md z-20">
-                  <div className="flex items-center gap-6">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-200">
-                        <Shield className="w-5 h-5 text-white" />
-                      </div>
-                      <div>
-                        <h2 className="text-sm font-black text-gray-900 uppercase tracking-[0.15em]">Protect PDF</h2>
-                        <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest leading-none mt-1">Security Suite</p>
-                      </div>
+                {/* Workspace Header */}
+                <div className="px-4 sm:px-6 py-3.5 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 bg-white z-20">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 bg-blue-50 border border-blue-100 rounded-xl flex items-center justify-center shrink-0">
+                      <Shield className="w-4 h-4 text-blue-600" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-semibold text-slate-900 leading-tight">Protect PDF</h2>
+                      <p className="text-xs text-slate-500 mt-0.5">Password encryption</p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4">
-                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100">
-                      {file.name.toUpperCase()}
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-xs font-medium text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200/80 truncate max-w-[160px] sm:max-w-[240px]" title={file.name}>
+                      {file.name}
                     </span>
                     <button 
+                      type="button"
                       onClick={handleReset}
-                      className="text-[10px] font-black text-rose-500 hover:bg-rose-50 px-4 py-2 rounded-lg transition-all"
+                      className="text-xs font-medium text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition-colors"
                     >
-                      DISCARD
+                      Discard
                     </button>
                   </div>
                 </div>
 
                 <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
                   {/* Left Sidebar - Thumbnails */}
-                  <div className="hidden lg:flex w-56 xl:w-64 bg-gray-50/50 border-r border-gray-100 flex-col overflow-hidden">
-                    <div className="p-6 border-b border-gray-100 bg-white">
-                      <div className="flex items-center gap-3">
-                        <Files className="w-4 h-4 text-blue-600" />
-                        <h3 className="text-xs font-black text-gray-900 uppercase tracking-[0.2em]">Pages</h3>
+                  <div className="hidden lg:flex w-52 xl:w-60 bg-slate-50/70 border-r border-slate-200/80 flex-col overflow-hidden">
+                    <div className="px-4 py-3 border-b border-slate-200/80 bg-white">
+                      <div className="flex items-center gap-2">
+                        <Files className="w-4 h-4 text-slate-500" />
+                        <h3 className="text-xs font-semibold text-slate-800">Pages ({totalPages})</h3>
                       </div>
                     </div>
-                    <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
+                    <div className="flex-1 overflow-y-auto p-3.5 space-y-3 custom-scrollbar">
                       {thumbnails.map((url, idx) => (
                         <div 
                           key={idx}
                           onClick={() => scrollToPage(idx)}
-                          className={`group cursor-pointer transition-all ${currentPage === idx + 1 ? 'ring-2 ring-blue-500' : 'hover:ring-2 hover:ring-gray-200'}`}
+                          className={`group cursor-pointer rounded-lg transition-all ${currentPage === idx + 1 ? 'ring-2 ring-slate-900' : 'hover:ring-2 hover:ring-slate-300'}`}
                         >
-                          <div className="bg-white shadow-sm border border-gray-100 rounded-lg overflow-hidden relative aspect-[1/1.4]">
+                          <div className="bg-white shadow-sm border border-slate-200/80 rounded-lg overflow-hidden relative aspect-[1/1.4]">
                             <img src={url} alt={`Page ${idx + 1}`} className="w-full h-full object-cover" />
-                            <div className="absolute top-2 left-2 bg-black/60 text-white text-[9px] font-black px-1.5 py-0.5 rounded">
+                            <div className="absolute top-2 left-2 bg-slate-900/75 text-white text-[10px] font-medium px-1.5 py-0.5 rounded">
                               {idx + 1}
                             </div>
                           </div>
@@ -255,11 +254,11 @@ const ProtectPDFPage: React.FC = () => {
                   {/* Center - Viewport */}
                   <div 
                     ref={scrollContainerRef}
-                    className="flex-1 bg-[#f3f4f6]/50 overflow-y-auto p-12 flex flex-col items-center gap-12 custom-scrollbar relative"
+                    className="flex-1 bg-slate-100/70 overflow-auto p-4 sm:p-8 flex flex-col items-center gap-6 custom-scrollbar relative min-h-[380px]"
                   >
                     {Array.from({ length: totalPages }).map((_, idx) => {
                       const dim = pageDimensions[idx] || { width: 612, height: 792 };
-                      const baseWidth = 600;
+                      const baseWidth = 560;
                       const scale = baseWidth / dim.width;
                       const displayWidth = baseWidth * (zoom / 100);
                       const displayHeight = (dim.height * scale) * (zoom / 100);
@@ -268,7 +267,7 @@ const ProtectPDFPage: React.FC = () => {
                         <div 
                           id={`pdf-page-${idx}`}
                           key={idx}
-                          className="relative bg-white shadow-2xl transition-all duration-300"
+                          className="relative bg-white shadow-md border border-slate-200/60 transition-all duration-200 shrink-0"
                           style={{ 
                             width: `${displayWidth}px`, 
                             height: `${displayHeight}px`,
@@ -286,33 +285,37 @@ const ProtectPDFPage: React.FC = () => {
                     })}
 
                     {/* Bottom Floating Navigation Toolbar */}
-                    <div className="sticky bottom-6 left-1/2 -translate-x-1/2 bg-gray-900/90 backdrop-blur-xl text-white px-6 py-3 rounded-2xl flex items-center gap-8 shadow-2xl z-20 transition-all hover:scale-105">
-                       <div className="flex items-center gap-4">
+                    <div className="sticky bottom-3 self-center bg-slate-900/90 backdrop-blur-md text-white px-4 py-2 rounded-xl flex items-center gap-4 shadow-lg z-20">
+                       <div className="flex items-center gap-2">
                           <button 
+                            type="button"
                             onClick={() => scrollToPage(Math.max(0, currentPage - 2))}
-                            className="p-1 hover:text-blue-400 transition-colors"
+                            aria-label="Previous page"
+                            className="p-1 hover:text-slate-300 transition-colors"
                           >
-                            <ChevronLeft className="w-5 h-5" />
+                            <ChevronLeft className="w-4 h-4" />
                           </button>
-                          <span className="text-[10px] font-black uppercase tracking-widest min-w-[80px] text-center">
+                          <span className="text-xs font-medium min-w-[52px] text-center tabular-nums">
                             {currentPage} / {totalPages}
                           </span>
                           <button 
+                            type="button"
                             onClick={() => scrollToPage(Math.min(totalPages - 1, currentPage))}
-                            className="p-1 hover:text-blue-400 transition-colors"
+                            aria-label="Next page"
+                            className="p-1 hover:text-slate-300 transition-colors"
                           >
-                            <ChevronRight className="w-5 h-5" />
+                            <ChevronRight className="w-4 h-4" />
                           </button>
                        </div>
-                       <div className="h-4 w-px bg-white/10" />
-                       <div className="flex items-center gap-4">
-                          <button onClick={() => setZoom(Math.max(50, zoom - 10))} className="p-1 hover:text-blue-400">
+                       <div className="h-4 w-px bg-white/15" />
+                       <div className="flex items-center gap-2">
+                          <button type="button" onClick={() => setZoom(Math.max(50, zoom - 10))} aria-label="Zoom out" className="p-1 hover:text-slate-300">
                              <ZoomOut className="w-4 h-4" />
                           </button>
-                          <span className="text-[10px] font-black uppercase tracking-widest min-w-[40px] text-center">
+                          <span className="text-xs font-medium min-w-[40px] text-center tabular-nums">
                             {zoom}%
                           </span>
-                          <button onClick={() => setZoom(Math.min(200, zoom + 10))} className="p-1 hover:text-blue-400">
+                          <button type="button" onClick={() => setZoom(Math.min(200, zoom + 10))} aria-label="Zoom in" className="p-1 hover:text-slate-300">
                              <ZoomIn className="w-4 h-4" />
                           </button>
                        </div>
@@ -320,21 +323,20 @@ const ProtectPDFPage: React.FC = () => {
                   </div>
 
                   {/* Right Sidebar - Protection Settings */}
-                  <div className="w-full lg:w-80 bg-white border-t lg:border-t-0 lg:border-l border-gray-100 flex flex-col overflow-hidden">
-                    <div className="p-6 border-b border-gray-100">
-                      <div className="flex items-center gap-3">
+                  <div className="w-full lg:w-72 xl:w-80 bg-white border-t lg:border-t-0 lg:border-l border-slate-200/80 flex flex-col overflow-hidden">
+                    <div className="px-5 py-3.5 border-b border-slate-200/80">
+                      <div className="flex items-center gap-2">
                         <Lock className="w-4 h-4 text-blue-600" />
-                        <h3 className="text-xs font-black text-gray-900 uppercase tracking-[0.2em]">Security</h3>
+                        <h3 className="text-xs font-semibold text-slate-800">Security Settings</h3>
                       </div>
                     </div>
                     
-                    <div className="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar">
-                      {/* Password Info */}
-                      <div className="bg-blue-50/50 rounded-2xl p-5 border border-blue-100">
-                         <div className="flex items-start gap-4">
-                            <ShieldAlert className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
-                            <p className="text-[11px] text-blue-900 font-bold leading-relaxed">
-                               Set a strong password to encrypt your document. This password will be required for every user trying to open the file.
+                    <div className="flex-1 overflow-y-auto p-5 space-y-5 custom-scrollbar">
+                      <div className="bg-blue-50/60 rounded-xl p-3.5 border border-blue-100">
+                         <div className="flex items-start gap-2.5">
+                            <ShieldAlert className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                            <p className="text-xs text-blue-900 leading-relaxed">
+                               Set a strong password to encrypt your document. Opening the file will require this password.
                             </p>
                          </div>
                       </div>
@@ -346,13 +348,18 @@ const ProtectPDFPage: React.FC = () => {
                             <input
                               type={showPassword ? "text" : "password"}
                               value={password}
-                              onChange={(e) => setPassword(e.target.value)}
-                              className="w-full bg-gray-50 border border-transparent rounded-2xl px-5 py-4 text-sm font-bold text-gray-900 outline-none focus:bg-white focus:border-blue-100 focus:ring-4 focus:ring-blue-500/5 transition-all"
+                              onChange={(e) => {
+                                setPassword(e.target.value);
+                                if (errorMessage) setErrorMessage(null);
+                              }}
+                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 pr-10 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition-all"
                               placeholder="••••••••"
                             />
                             <button 
+                              type="button"
                               onClick={() => setShowPassword(!showPassword)}
-                              className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-300 hover:text-blue-500 transition-colors"
+                              aria-label={showPassword ? 'Hide password' : 'Show password'}
+                              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors"
                             >
                               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                             </button>
@@ -365,13 +372,21 @@ const ProtectPDFPage: React.FC = () => {
                             <input
                               type={showPassword ? "text" : "password"}
                               value={confirmPassword}
-                              onChange={(e) => setConfirmPassword(e.target.value)}
-                              className="w-full bg-gray-50 border border-transparent rounded-2xl px-5 py-4 text-sm font-bold text-gray-900 outline-none focus:bg-white focus:border-blue-100 focus:ring-4 focus:ring-blue-500/5 transition-all"
+                              onChange={(e) => {
+                                setConfirmPassword(e.target.value);
+                                if (errorMessage) setErrorMessage(null);
+                              }}
+                              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition-all"
                               placeholder="••••••••"
                             />
                           </div>
                           {password && confirmPassword && password !== confirmPassword && (
-                            <p className="text-[9px] text-rose-500 font-black uppercase tracking-widest px-1">Passwords mismatch</p>
+                            <p className="text-xs text-rose-600 font-medium px-1">Passwords do not match</p>
+                          )}
+                          {errorMessage && (
+                            <p className="text-xs text-rose-600 font-medium bg-rose-50 border border-rose-200 rounded-xl p-2.5">
+                              {errorMessage}
+                            </p>
                           )}
                         </div>
                       </div>
@@ -394,18 +409,19 @@ const ProtectPDFPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="p-6 border-t border-gray-100 bg-gray-50/50">
+                    <div className="p-5 border-t border-slate-100 bg-slate-50/50">
                       <button 
+                        type="button"
                         onClick={handleProtect}
                         disabled={processing || !password || password !== confirmPassword}
-                        className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-200 py-5 rounded-2xl text-[12px] font-black uppercase tracking-[0.2em] text-white shadow-xl shadow-blue-500/20 active:scale-95 transition-all flex items-center justify-center gap-3"
+                        className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed py-3 px-4 rounded-xl text-sm font-semibold text-white transition-colors flex items-center justify-center gap-2"
                       >
                         {processing ? (
-                          <RefreshCw className="w-5 h-5 animate-spin" />
+                          <RefreshCw className="w-4 h-4 animate-spin" />
                         ) : (
                           <>
                             Protect PDF
-                            <ArrowRight className="w-5 h-5" />
+                            <ArrowRight className="w-4 h-4" />
                           </>
                         )}
                       </button>
@@ -416,33 +432,33 @@ const ProtectPDFPage: React.FC = () => {
             )}
           </div>
         ) : (
-          <div className="max-w-5xl mx-auto space-y-12 animate-fade-in text-center">
-            <div className="max-w-3xl mx-auto bg-white rounded-[4rem] shadow-[0_30px_80px_rgba(0,0,0,0.06)] p-16 border border-gray-50 relative overflow-hidden">
-               <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-96 bg-blue-500/5 rounded-full blur-[100px] pointer-events-none" />
-
-              <div className="w-28 h-28 bg-blue-600 rounded-[2.5rem] flex items-center justify-center mx-auto mb-10 shadow-2xl shadow-blue-500/30 relative z-10 transition-transform hover:scale-110 duration-500">
-                <Lock size={56} className="text-white" />
+          <div className="max-w-xl mx-auto animate-fade-in text-center">
+            <div className="bg-white rounded-2xl shadow-sm p-6 sm:p-10 border border-slate-200/80">
+              <div className="w-14 h-14 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                <Lock size={26} className="text-blue-600" />
               </div>
-              <h2 className="text-4xl font-black text-gray-900 mb-6 tracking-tight relative z-10 uppercase">
-                Fully Secured!
+              <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 mb-2">
+                PDF Protected
               </h2>
-              <p className="text-gray-500 text-lg mb-14 font-medium relative z-10 leading-relaxed px-10">
-                Your PDF is now encrypted and safe. Every opening will now require your secret password.
+              <p className="text-slate-500 text-sm mb-8 leading-relaxed">
+                Your PDF is now encrypted. Opening this file will require your password.
               </p>
 
-              <div className="flex flex-col sm:flex-row justify-center gap-6 relative z-10">
+              <div className="flex flex-col sm:flex-row justify-center gap-3">
                 <button
+                  type="button"
                   onClick={handleDownload}
-                  className="bg-blue-600 hover:bg-blue-700 px-14 py-6 rounded-[1.8rem] flex items-center justify-center gap-4 text-[14px] font-black uppercase tracking-[0.2em] text-white shadow-2xl shadow-blue-500/20 active:scale-95 transition-all"
+                  className="bg-slate-900 hover:bg-slate-800 px-6 py-3 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold text-white transition-colors"
                 >
-                  <Download size={24} />
-                  DOWNLOAD
+                  <Download size={18} />
+                  Download Protected PDF
                 </button>
                 <button
+                  type="button"
                   onClick={handleReset}
-                  className="bg-gray-900 hover:bg-black px-14 py-6 rounded-[1.8rem] text-[14px] font-black uppercase tracking-[0.2em] text-white shadow-2xl shadow-black/10 active:scale-95 transition-all"
+                  className="bg-white hover:bg-slate-50 border border-slate-200 px-6 py-3 rounded-xl text-sm font-semibold text-slate-700 transition-colors"
                 >
-                  NEW FILE
+                  Protect Another File
                 </button>
               </div>
             </div>

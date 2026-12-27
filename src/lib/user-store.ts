@@ -141,13 +141,23 @@ export async function registerNewUser(
   return { ok: true, user: { name, email, role: 'user' } };
 }
 
-export function listRegisteredUsers(): { name: string; email: string; role: 'admin' | 'user' }[] {
+export function listRegisteredUsers(): {
+  name: string;
+  email: string;
+  role: 'admin' | 'user';
+  authProvider: 'local' | 'google';
+  deleteScheduledAt: number | null;
+}[] {
   purgeExpiredAccounts();
-  return Array.from(registeredUsers.values()).map(({ name, email, role }) => ({
-    name,
-    email,
-    role,
-  }));
+  return Array.from(registeredUsers.values()).map(
+    ({ name, email, role, authProvider, deleteScheduledAt }) => ({
+      name,
+      email,
+      role,
+      authProvider,
+      deleteScheduledAt: deleteScheduledAt ?? null,
+    })
+  );
 }
 
 export function upsertOAuthUser(

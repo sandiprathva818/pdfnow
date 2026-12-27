@@ -534,79 +534,102 @@ export class PDFProcessor {
 
   async protectPDF(file: File, password: string): Promise<Blob> {
     try {
-      console.log('Starting robust protection with pdf-lib re-bottling...');
-      const { PDFDocument } = await import("pdf-lib");
-      const sourcePdf = await this.loadEditablePDFDocument(file);
-      
-      // Create a brand new document - This is the "Re-bottling" trick
-      // It avoids carrying over broken or conflicting metadata from the original file
-      const encryptedDoc = await PDFDocument.create();
-      
-      // Copy all pages from the source to the new document
-      console.log(`Copying ${sourcePdf.getPageCount()} pages...`);
-      const pages = await encryptedDoc.copyPages(sourcePdf, sourcePdf.getPageIndices());
-      pages.forEach((page) => encryptedDoc.addPage(page));
-      
-      // Copy metadata if possible
-      encryptedDoc.setTitle(sourcePdf.getTitle() || "Protected Document");
-      encryptedDoc.setAuthor(sourcePdf.getAuthor() || "PDFNow");
-      encryptedDoc.setCreator("PDFNow");
+      const { default: jsPDF } = await import("jspdf");
+      const pdfjsDoc = await this.loadPDF(file);
+      const numPages = pdfjsDoc.numPages;
 
-      // Apply standard security settings during the save process
-      // This uses 128-bit RC4 encryption which is standard in virtually all PDF viewers
-      const pdfBytes = await encryptedDoc.save({
-        userPassword: password,
-        ownerPassword: password,
-        permissions: {
-          printing: "highResolution",
-          modifying: true,
-          copying: true,
-          annotating: true,
-          fillingForms: true,
-          contentAccessibility: true,
-          documentAssembly: true,
+      if (numPages === 0) {
+        throw new Error("The PDF contains no pages.");
+      }
+
+      const firstPage = await pdfjsDoc.getPage(1);
+      const firstViewport = firstPage.getViewport({ scale: 1.0 });
+
+      const pdf = new jsPDF({
+        orientation: firstViewport.width > firstViewport.height ? "l" : "p",
+        unit: "pt",
+        format: [firstViewport.width, firstViewport.height],
+        encryption: {
+          userPassword: password,
+          ownerPassword: password,
+          userPermissions: ["print", "modify", "copy", "annot-forms"],
         },
-      } as any);
+      });
 
-      console.log('PDF Protected successfully with pdf-lib, size:', pdfBytes.length);
-      return new Blob([pdfBytes] as any, { type: "application/pdf" });
+      for (let i = 1; i <= numPages; i++) {
+        const page = await pdfjsDoc.getPage(i);
+        const baseViewport = page.getViewport({ scale: 1.0 });
+        if (i > 1) {
+          pdf.addPage(
+            [baseViewport.width, baseViewport.height],
+            baseViewport.width > baseViewport.height ? "l" : "p"
+          );
+        }
+
+        const canvas = await this.renderPageToCanvas(pdfjsDoc, i, 2.0);
+        const imgData = canvas.toDataURL("image/jpeg", 0.92);
+        pdf.addImage(imgData, "JPEG", 0, 0, baseViewport.width, baseViewport.height);
+      }
+
+      const blob = pdf.output("blob");
+      recordToolActivity({
+        toolId: "protect-pdf",
+        toolName: "Protect PDF",
+        fileName: file.name,
+        fileSize: blob.size,
+      });
+      return blob;
     } catch (error: any) {
-      console.error("Error protecting PDF with pdf-lib:", error);
-      throw new Error(`Failed to secure document: ${error.message}`);
+      console.error("Error protecting PDF:", error);
+      throw new Error(error?.message || "Failed to protect PDF.");
     }
   }
 
   async unlockPDF(file: File, password: string): Promise<Blob> {
     try {
       const { PDFDocument } = await import("pdf-lib");
+      const pdfjsLib = await this.getPdfJs();
       const arrayBuffer = await file.arrayBuffer();
-      
-      console.log('Attempting to unlock PDF:', file.name);
-      
-      let pdfDoc;
+
+      let pdfjsDoc;
       try {
-        // First, try loading without a password to see if it's actually encrypted
-        pdfDoc = await PDFDocument.load(arrayBuffer);
-        console.log('PDF loaded without password. It might not be encrypted.');
-      } catch (loadError: any) {
-        if (loadError.message.includes('encrypted') || loadError.message.includes('password')) {
-          console.log('PDF is confirmed encrypted. Retrying with password.');
-          pdfDoc = await PDFDocument.load(arrayBuffer, { password } as any);
-        } else {
-          throw loadError;
+        pdfjsDoc = await pdfjsLib.getDocument({ data: arrayBuffer, password }).promise;
+      } catch (err: any) {
+        if (err?.name === "PasswordException") {
+          throw new Error("Incorrect password. Please enter the correct PDF password.");
         }
+        throw err;
       }
 
-      // Saving without options removes the encryption
-      const pdfBytes = await pdfDoc.save();
-      console.log('PDF Unlocked successfully, size:', pdfBytes.length);
+      const unlockedDoc = await PDFDocument.create();
+      for (let i = 1; i <= pdfjsDoc.numPages; i++) {
+        const page = await pdfjsDoc.getPage(i);
+        const baseViewport = page.getViewport({ scale: 1.0 });
+        const canvas = await this.renderPageToCanvas(pdfjsDoc, i, 2.0);
+        const jpegDataUrl = canvas.toDataURL("image/jpeg", 0.92);
+        const jpegBytes = this.dataUrlToUint8Array(jpegDataUrl);
+        const embeddedImage = await unlockedDoc.embedJpg(jpegBytes);
+
+        const newPage = unlockedDoc.addPage([baseViewport.width, baseViewport.height]);
+        newPage.drawImage(embeddedImage, {
+          x: 0,
+          y: 0,
+          width: baseViewport.width,
+          height: baseViewport.height,
+        });
+      }
+
+      const pdfBytes = await unlockedDoc.save();
+      recordToolActivity({
+        toolId: "unlock-pdf",
+        toolName: "Unlock PDF",
+        fileName: file.name,
+        fileSize: pdfBytes.byteLength,
+      });
       return new Blob([pdfBytes] as any, { type: "application/pdf" });
     } catch (error: any) {
       console.error("Detailed Error unlocking PDF:", error);
-      if (error.message.includes('password') || error.message.includes('decrypt')) {
-        throw new Error("Invalid password or unsupported encryption type.");
-      }
-      throw error;
+      throw new Error(error?.message || "Invalid password or unsupported encryption type.");
     }
   }
 

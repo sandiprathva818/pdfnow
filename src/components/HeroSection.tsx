@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import {
@@ -37,6 +37,18 @@ const QUICK_TOOLS = QUICK_TOOL_IDS.map((item) => {
 
 const HeroSection = () => {
   const [query, setQuery] = useState('');
+  const [disabledTools, setDisabledTools] = useState<string[]>([]);
+
+  useEffect(() => {
+    fetch('/api/tools/status', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.disabledTools)) {
+          setDisabledTools(data.disabledTools);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const displayedTools = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
@@ -189,26 +201,38 @@ const HeroSection = () => {
               {/* Tool Rows */}
               <div className="divide-y divide-slate-100 max-h-[324px] overflow-y-auto">
                 {displayedTools.length > 0 ? (
-                  displayedTools.map((item) => (
-                    <Link
-                      key={item.id}
-                      href={item.path}
-                      className="group flex items-center justify-between px-4 py-3 hover:bg-slate-50/90 transition-colors"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className={`w-8 h-8 rounded-lg border flex items-center justify-center flex-shrink-0 ${item.badgeClass}`}>
-                          {item.icon}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-[13px] font-semibold text-slate-900 group-hover:text-blue-600 transition-colors truncate">
-                            {item.name}
+                  displayedTools.map((item) => {
+                    const isMaintenance = disabledTools.includes(item.id);
+                    return (
+                      <Link
+                        key={item.id}
+                        href={item.path}
+                        className={`group flex items-center justify-between px-4 py-3 hover:bg-slate-50/90 transition-colors ${
+                          isMaintenance ? 'opacity-75' : ''
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className={`w-8 h-8 rounded-lg border flex items-center justify-center flex-shrink-0 ${item.badgeClass}`}>
+                            {item.icon}
                           </div>
-                          <div className="text-xs text-slate-500 truncate">{item.hint}</div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-[13px] font-semibold text-slate-900 group-hover:text-blue-600 transition-colors truncate">
+                                {item.name}
+                              </span>
+                              {isMaintenance && (
+                                <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/70 text-[10px] font-semibold flex-shrink-0">
+                                  Maintenance
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs text-slate-500 truncate">{item.hint}</div>
+                          </div>
                         </div>
-                      </div>
-                      <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all flex-shrink-0 ml-3" />
-                    </Link>
-                  ))
+                        <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all flex-shrink-0 ml-3" />
+                      </Link>
+                    );
+                  })
                 ) : (
                   <div className="px-4 py-8 text-center text-xs text-slate-500">
                     No matching tool for &ldquo;{query}&rdquo;.{' '}

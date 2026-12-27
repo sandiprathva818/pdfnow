@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Download, ArrowRight, RefreshCw, CheckCircle2, 
   Unlock, Shield, Files, ChevronLeft, ChevronRight, 
-  ZoomIn, ZoomOut, Eye, EyeOff, Lock
+  ZoomIn, ZoomOut, Eye, EyeOff, Lock, AlertCircle
 } from 'lucide-react';
 import { PDFFile, ProcessedPDFFile } from '@/types';
 import PDFProcessor from '@/lib/pdf-processor';
@@ -33,6 +33,7 @@ const UnlockPDFPage: React.FC = () => {
   // Options
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const toolInfo = TOOLS.find((t: any) => t.id === 'unlock-pdf')!;
 
@@ -113,6 +114,7 @@ const UnlockPDFPage: React.FC = () => {
     if (!file) return;
     
     setProcessing(true);
+    setErrorMessage(null);
     
     try {
       const processor = PDFProcessor.getInstance();
@@ -133,7 +135,7 @@ const UnlockPDFPage: React.FC = () => {
       await loadAndGenerateThumbnails(unlockedBlob);
     } catch (error: any) {
       console.error('Error unlocking PDF:', error);
-      alert(error.message || 'Failed to unlock PDF. Is the password correct?'); 
+      setErrorMessage(error?.message || 'Incorrect password or unsupported encryption. Please try again.');
     } finally {
       setProcessing(false);
     }
@@ -158,6 +160,7 @@ const UnlockPDFPage: React.FC = () => {
     setThumbnails([]);
     setTotalPages(0);
     setPassword('');
+    setErrorMessage(null);
     setUnlocked(false);
   };
 
@@ -177,145 +180,163 @@ const UnlockPDFPage: React.FC = () => {
     >
       <div className="max-w-7xl mx-auto">
         {!unlocked ? (
-          <div className="max-w-3xl mx-auto">
+          <div className="max-w-2xl mx-auto">
             {!file ? (
               <motion.div 
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-white rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-gray-50 overflow-hidden"
+                className="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden p-5 sm:p-8"
               >
-                <div className="p-12">
-                   <FileUpload 
-                    multiple={false}
-                    onFilesSelected={handleFilesSelected}
-                   />
-                </div>
+                <FileUpload 
+                  multiple={false}
+                  onFilesSelected={handleFilesSelected}
+                />
               </motion.div>
             ) : (
               <motion.div 
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="bg-white rounded-[3rem] shadow-[0_40px_100px_rgba(0,0,0,0.1)] border border-gray-100 overflow-hidden p-12 text-center relative"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="max-w-lg mx-auto bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8"
               >
-                 <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-rose-500 to-orange-500" />
-                 
-                 <div className="w-24 h-24 bg-rose-50 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-inner">
-                    <Lock className="w-10 h-10 text-rose-500" />
-                 </div>
+                <div className="text-center mb-6">
+                  <div className="w-12 h-12 bg-rose-50 border border-rose-100 rounded-xl flex items-center justify-center mx-auto mb-4">
+                    <Lock className="w-5 h-5 text-rose-600" />
+                  </div>
+                  <h2 className="text-lg font-semibold text-slate-900">Locked Document</h2>
+                  <p className="text-xs text-slate-500 mt-1 truncate max-w-xs mx-auto" title={file.name}>
+                    {file.name}
+                  </p>
+                </div>
 
-                 <h2 className="text-2xl font-black text-gray-900 uppercase tracking-tight mb-2">Locked Document</h2>
-                 <p className="text-gray-400 font-bold text-xs uppercase tracking-widest mb-10">{file.name}</p>
+                <div className="space-y-4">
+                  <div className="space-y-1.5 text-left">
+                    <label htmlFor="unlock-password" className="block text-xs font-medium text-slate-700">
+                      Document Password
+                    </label>
+                    <div className="relative">
+                      <input 
+                        id="unlock-password"
+                        type={showPassword ? "text" : "password"}
+                        value={password}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          if (errorMessage) setErrorMessage(null);
+                        }}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 pr-11 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition-all"
+                        placeholder="Enter PDF password..."
+                        onKeyDown={(e) => e.key === 'Enter' && password && !processing && handleUnlock()}
+                      />
+                      <button 
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors p-1"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
 
-                 <div className="max-w-sm mx-auto space-y-6">
-                    <div className="space-y-2 text-left">
-                       <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Enter Password</label>
-                       <div className="relative group">
-                          <input 
-                            type={showPassword ? "text" : "password"}
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            className="w-full bg-gray-50 border border-transparent rounded-2xl px-6 py-5 text-sm font-bold text-gray-900 outline-none focus:bg-white focus:border-rose-100 focus:ring-4 focus:ring-rose-500/5 transition-all"
-                            placeholder="Type password here..."
-                            onKeyDown={(e) => e.key === 'Enter' && handleUnlock()}
-                          />
-                          <button 
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-6 top-1/2 -translate-y-1/2 text-gray-300 hover:text-rose-500 transition-colors"
-                          >
-                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                          </button>
-                       </div>
+                  {errorMessage && (
+                    <div className="flex items-start gap-2.5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 text-left">
+                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                      <span>{errorMessage}</span>
                     </div>
+                  )}
 
-                    <div className="flex flex-col gap-4 pt-4">
-                       <button
-                         onClick={handleUnlock}
-                         disabled={processing || !password}
-                         className="w-full bg-rose-500 hover:bg-rose-600 disabled:bg-gray-200 py-5 rounded-2xl text-[12px] font-black uppercase tracking-[0.2em] text-white shadow-xl shadow-rose-500/20 active:scale-95 transition-all flex items-center justify-center gap-3"
-                       >
-                         {processing ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Unlock className="w-5 h-5" />}
-                         {processing ? 'Unlocking...' : 'Unlock Now'}
-                       </button>
-                       <button 
-                         onClick={handleReset}
-                         className="text-[10px] font-black text-gray-400 hover:text-gray-600 uppercase tracking-[0.2em] transition-all"
-                       >
-                         Choose different file
-                       </button>
-                    </div>
-                 </div>
+                  <div className="flex flex-col gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleUnlock}
+                      disabled={processing || !password}
+                      className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed py-3 px-4 rounded-xl text-sm font-semibold text-white transition-colors flex items-center justify-center gap-2"
+                    >
+                      {processing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Unlock className="w-4 h-4" />}
+                      {processing ? 'Unlocking PDF...' : 'Unlock PDF'}
+                    </button>
+                    <button 
+                      type="button"
+                      onClick={handleReset}
+                      className="w-full py-2 text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors"
+                    >
+                      Choose a different file
+                    </button>
+                  </div>
+                </div>
 
-                 <div className="mt-12 pt-12 border-t border-gray-50 grid grid-cols-2 gap-8 text-left">
-                    <div className="flex gap-4">
-                       <div className="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center shrink-0">
-                          <Shield className="w-5 h-5 text-gray-400" />
-                       </div>
-                       <div>
-                          <h4 className="text-[10px] font-black text-gray-900 uppercase tracking-widest">Secure Tool</h4>
-                          <p className="text-[10px] text-gray-400 font-bold leading-relaxed mt-1">Passwords are processed locally and never stored.</p>
-                       </div>
+                <div className="mt-6 pt-6 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 bg-slate-50 border border-slate-200/70 rounded-lg flex items-center justify-center shrink-0">
+                      <Shield className="w-4 h-4 text-slate-500" />
                     </div>
-                    <div className="flex gap-4">
-                       <div className="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center shrink-0">
-                          <CheckCircle2 className="w-5 h-5 text-gray-400" />
-                       </div>
-                       <div>
-                          <h4 className="text-[10px] font-black text-gray-900 uppercase tracking-widest">Full Rights</h4>
-                          <p className="text-[10px] text-gray-400 font-bold leading-relaxed mt-1">Unlocking removes all restrictions from the PDF.</p>
-                       </div>
+                    <div>
+                      <h4 className="text-xs font-semibold text-slate-800">Local Processing</h4>
+                      <p className="text-[11px] text-slate-500 leading-relaxed mt-0.5">Passwords stay in your browser and are never stored.</p>
                     </div>
-                 </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 bg-slate-50 border border-slate-200/70 rounded-lg flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-4 h-4 text-slate-500" />
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-semibold text-slate-800">Full Access</h4>
+                      <p className="text-[11px] text-slate-500 leading-relaxed mt-0.5">Removes password protection and restrictions.</p>
+                    </div>
+                  </div>
+                </div>
               </motion.div>
             )}
           </div>
         ) : (
           <div className="flex flex-col lg:h-[calc(100vh-190px)] lg:min-h-[540px] lg:max-h-[760px] bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-            {/* Pro Header */}
-            <div className="h-20 border-b border-gray-100 flex items-center justify-between px-8 bg-white/80 backdrop-blur-md z-20">
-              <div className="flex items-center gap-6">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-green-600 rounded-xl flex items-center justify-center shadow-lg shadow-green-200">
-                    <Unlock className="w-5 h-5 text-white" />
-                  </div>
-                  <div>
-                    <h2 className="text-sm font-black text-gray-900 uppercase tracking-[0.15em]">Unlocked</h2>
-                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest leading-none mt-1">Ready for Download</p>
-                  </div>
+            {/* Workspace Header */}
+            <div className="px-4 sm:px-6 py-3.5 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 bg-white z-20">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center shrink-0">
+                  <Unlock className="w-4 h-4 text-emerald-600" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900 leading-tight">Unlocked Document</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">Ready for download</p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-4">
-                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100">
-                  {file?.name.toUpperCase()}
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="text-xs font-medium text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200/80 truncate max-w-[160px] sm:max-w-[240px]"
+                  title={file?.name}
+                >
+                  {file?.name}
                 </span>
                 <button 
+                  type="button"
                   onClick={handleReset}
-                  className="text-[10px] font-black text-rose-500 hover:bg-rose-50 px-4 py-2 rounded-lg transition-all"
+                  className="text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-colors"
                 >
-                  START OVER
+                  Start over
                 </button>
               </div>
             </div>
 
             <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
               {/* Left Sidebar - Thumbnails */}
-              <div className="hidden lg:flex w-56 xl:w-64 bg-gray-50/50 border-r border-gray-100 flex-col overflow-hidden">
-                <div className="p-6 border-b border-gray-100 bg-white">
-                  <div className="flex items-center gap-3">
-                    <Files className="w-4 h-4 text-green-600" />
-                    <h3 className="text-xs font-black text-gray-900 uppercase tracking-[0.2em]">Pages</h3>
+              <div className="hidden lg:flex w-52 xl:w-60 bg-slate-50/70 border-r border-slate-200/80 flex-col overflow-hidden">
+                <div className="px-4 py-3 border-b border-slate-200/80 bg-white">
+                  <div className="flex items-center gap-2">
+                    <Files className="w-4 h-4 text-slate-500" />
+                    <h3 className="text-xs font-semibold text-slate-800">Pages ({totalPages})</h3>
                   </div>
                 </div>
-                <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
+                <div className="flex-1 overflow-y-auto p-3.5 space-y-3 custom-scrollbar">
                   {thumbnails.map((url, idx) => (
                     <div 
                       key={idx}
                       onClick={() => scrollToPage(idx)}
-                      className={`group cursor-pointer transition-all ${currentPage === idx + 1 ? 'ring-2 ring-green-500' : 'hover:ring-2 hover:ring-gray-200'}`}
+                      className={`group cursor-pointer rounded-lg transition-all ${currentPage === idx + 1 ? 'ring-2 ring-slate-900' : 'hover:ring-2 hover:ring-slate-300'}`}
                     >
-                      <div className="bg-white shadow-sm border border-gray-100 rounded-lg overflow-hidden relative aspect-[1/1.4]">
+                      <div className="bg-white shadow-sm border border-slate-200/80 rounded-lg overflow-hidden relative aspect-[1/1.4]">
                         <img src={url} alt={`Page ${idx + 1}`} className="w-full h-full object-cover" />
-                        <div className="absolute top-2 left-2 bg-black/60 text-white text-[9px] font-black px-1.5 py-0.5 rounded">
+                        <div className="absolute top-2 left-2 bg-slate-900/75 text-white text-[10px] font-medium px-1.5 py-0.5 rounded">
                           {idx + 1}
                         </div>
                       </div>
@@ -327,11 +348,11 @@ const UnlockPDFPage: React.FC = () => {
               {/* Center - Viewport */}
               <div 
                 ref={scrollContainerRef}
-                className="flex-1 bg-[#f3f4f6]/50 overflow-y-auto p-12 flex flex-col items-center gap-12 custom-scrollbar relative"
+                className="flex-1 bg-slate-100/70 overflow-auto p-4 sm:p-8 flex flex-col items-center gap-6 custom-scrollbar relative min-h-[380px]"
               >
                 {Array.from({ length: totalPages }).map((_, idx) => {
                   const dim = pageDimensions[idx] || { width: 612, height: 792 };
-                  const baseWidth = 600;
+                  const baseWidth = 560;
                   const scale = baseWidth / dim.width;
                   const displayWidth = baseWidth * (zoom / 100);
                   const displayHeight = (dim.height * scale) * (zoom / 100);
@@ -340,7 +361,7 @@ const UnlockPDFPage: React.FC = () => {
                     <div 
                       id={`pdf-page-${idx}`}
                       key={idx}
-                      className="relative bg-white shadow-2xl transition-all duration-300"
+                      className="relative bg-white shadow-md border border-slate-200/60 transition-all duration-200 shrink-0"
                       style={{ 
                         width: `${displayWidth}px`, 
                         height: `${displayHeight}px`,
@@ -358,33 +379,47 @@ const UnlockPDFPage: React.FC = () => {
                 })}
 
                 {/* Bottom Floating Navigation Toolbar */}
-                <div className="sticky bottom-6 left-1/2 -translate-x-1/2 bg-gray-900/90 backdrop-blur-xl text-white px-6 py-3 rounded-2xl flex items-center gap-8 shadow-2xl z-20 transition-all hover:scale-105">
-                   <div className="flex items-center gap-4">
+                <div className="sticky bottom-3 self-center bg-slate-900/90 backdrop-blur-md text-white px-4 py-2 rounded-xl flex items-center gap-4 shadow-lg z-20">
+                   <div className="flex items-center gap-2">
                       <button 
+                        type="button"
                         onClick={() => scrollToPage(Math.max(0, currentPage - 2))}
-                        className="p-1 hover:text-green-400 transition-colors"
+                        aria-label="Previous page"
+                        className="p-1 hover:text-slate-300 transition-colors"
                       >
-                        <ChevronLeft className="w-5 h-5" />
+                        <ChevronLeft className="w-4 h-4" />
                       </button>
-                      <span className="text-[10px] font-black uppercase tracking-widest min-w-[80px] text-center">
+                      <span className="text-xs font-medium min-w-[52px] text-center tabular-nums">
                         {currentPage} / {totalPages}
                       </span>
                       <button 
+                        type="button"
                         onClick={() => scrollToPage(Math.min(totalPages - 1, currentPage))}
-                        className="p-1 hover:text-green-400 transition-colors"
+                        aria-label="Next page"
+                        className="p-1 hover:text-slate-300 transition-colors"
                       >
-                        <ChevronRight className="w-5 h-5" />
+                        <ChevronRight className="w-4 h-4" />
                       </button>
                    </div>
-                   <div className="h-4 w-px bg-white/10" />
-                   <div className="flex items-center gap-4">
-                      <button onClick={() => setZoom(Math.max(50, zoom - 10))} className="p-1 hover:text-green-400">
+                   <div className="h-4 w-px bg-white/15" />
+                   <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setZoom(Math.max(50, zoom - 10))}
+                        aria-label="Zoom out"
+                        className="p-1 hover:text-slate-300 transition-colors"
+                      >
                          <ZoomOut className="w-4 h-4" />
                       </button>
-                      <span className="text-[10px] font-black uppercase tracking-widest min-w-[40px] text-center">
+                      <span className="text-xs font-medium min-w-[40px] text-center tabular-nums">
                         {zoom}%
                       </span>
-                      <button onClick={() => setZoom(Math.min(200, zoom + 10))} className="p-1 hover:text-green-400">
+                      <button
+                        type="button"
+                        onClick={() => setZoom(Math.min(200, zoom + 10))}
+                        aria-label="Zoom in"
+                        className="p-1 hover:text-slate-300 transition-colors"
+                      >
                          <ZoomIn className="w-4 h-4" />
                       </button>
                    </div>
@@ -392,38 +427,40 @@ const UnlockPDFPage: React.FC = () => {
               </div>
 
               {/* Right Sidebar - Actions */}
-              <div className="w-full lg:w-80 bg-white border-t lg:border-t-0 lg:border-l border-gray-100 flex flex-col overflow-hidden">
-                <div className="p-6 border-b border-gray-100">
-                  <div className="flex items-center gap-3">
-                    <Download className="w-4 h-4 text-green-600" />
-                    <h3 className="text-xs font-black text-gray-900 uppercase tracking-[0.2em]">Actions</h3>
+              <div className="w-full lg:w-72 xl:w-80 bg-white border-t lg:border-t-0 lg:border-l border-slate-200/80 flex flex-col overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-slate-200/80">
+                  <div className="flex items-center gap-2">
+                    <Download className="w-4 h-4 text-slate-600" />
+                    <h3 className="text-xs font-semibold text-slate-800">Actions</h3>
                   </div>
                 </div>
                 
-                <div className="flex-1 overflow-y-auto p-8 space-y-8 custom-scrollbar">
-                  <div className="bg-green-50 rounded-[2rem] p-8 text-center border border-green-100">
-                     <div className="w-20 h-20 bg-green-500 rounded-[1.5rem] flex items-center justify-center mx-auto mb-6 shadow-lg shadow-green-200">
-                        <CheckCircle2 className="w-10 h-10 text-white" />
+                <div className="flex-1 overflow-y-auto p-5 space-y-5 custom-scrollbar">
+                  <div className="bg-emerald-50/70 rounded-xl p-5 text-center border border-emerald-200/80">
+                     <div className="w-11 h-11 bg-emerald-600 rounded-xl flex items-center justify-center mx-auto mb-3">
+                        <CheckCircle2 className="w-5 h-5 text-white" />
                      </div>
-                     <h4 className="text-[14px] font-black text-gray-900 uppercase tracking-tighter mb-2">Success!</h4>
-                     <p className="text-[10px] text-green-700 font-bold uppercase tracking-widest leading-relaxed">
-                        Security has been removed. You can now download the unrestricted version.
+                     <h4 className="text-sm font-semibold text-slate-900 mb-1">Unlocked Successfully</h4>
+                     <p className="text-xs text-emerald-800 leading-relaxed">
+                        Password and restrictions have been removed. Your PDF is ready to download.
                      </p>
                   </div>
 
-                  <div className="space-y-4">
+                  <div className="space-y-2.5">
                     <button 
+                      type="button"
                       onClick={handleDownload}
-                      className="w-full bg-green-600 hover:bg-green-700 py-6 rounded-2xl text-[12px] font-black uppercase tracking-[0.2em] text-white shadow-xl shadow-green-500/20 active:scale-95 transition-all flex items-center justify-center gap-3"
+                      className="w-full bg-slate-900 hover:bg-slate-800 py-3 px-4 rounded-xl text-sm font-semibold text-white transition-colors flex items-center justify-center gap-2"
                     >
-                      <Download className="w-5 h-5" />
-                      Download
+                      <Download className="w-4 h-4" />
+                      Download PDF
                     </button>
                     <button 
+                      type="button"
                       onClick={handleReset}
-                      className="w-full bg-gray-900 hover:bg-black py-6 rounded-2xl text-[12px] font-black uppercase tracking-[0.2em] text-white shadow-xl active:scale-95 transition-all flex items-center justify-center gap-3"
+                      className="w-full bg-white hover:bg-slate-50 border border-slate-200 py-2.5 px-4 rounded-xl text-sm font-medium text-slate-700 transition-colors flex items-center justify-center gap-2"
                     >
-                      Process Another
+                      Process Another File
                     </button>
                   </div>
                 </div>

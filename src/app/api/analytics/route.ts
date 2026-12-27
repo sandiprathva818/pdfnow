@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE_NAME, verifySessionToken } from '@/lib/auth';
 import {
+  enableAllTools,
   getAdminAnalytics,
   recordToolRun,
   recordTrafficHit,
@@ -8,6 +9,8 @@ import {
   toggleToolDisabled,
 } from '@/lib/analytics-store';
 import { listRegisteredUsers } from '@/lib/user-store';
+
+export const dynamic = 'force-dynamic';
 
 async function requireAdmin(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
@@ -66,6 +69,10 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const body = await request.json();
+    if (body?.action === 'enable-all') {
+      const disabledTools = enableAllTools();
+      return NextResponse.json({ ok: true, disabledTools });
+    }
     const toolId = typeof body?.toolId === 'string' ? body.toolId.trim() : '';
     if (!toolId) {
       return NextResponse.json({ error: 'toolId is required' }, { status: 400 });

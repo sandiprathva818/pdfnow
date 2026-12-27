@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { PDFFile, ProcessedPDFFile } from '@/types';
 import FileUpload from '@/components/FileUpload';
 import PDFPreview from '@/components/PDFPreview';
-import { Download, ArrowRight, RefreshCw, CheckCircle2, Crop as CropIcon, MoveHorizontal, MoveVertical, Scissors } from 'lucide-react';
+import { Download, ArrowRight, RefreshCw, CheckCircle2, Crop as CropIcon, MoveVertical, Scissors, AlertCircle } from 'lucide-react';
 import PDFProcessor from '@/lib/pdf-processor';
 import ToolPageLayout from '@/components/ToolPageLayout';
 import { TOOLS } from '@/lib/tools';
@@ -14,6 +14,7 @@ const CropPDFPage: React.FC = () => {
   const [file, setFile] = useState<PDFFile | null>(null);
   const [processing, setProcessing] = useState(false);
   const [processedFile, setProcessedFile] = useState<ProcessedPDFFile | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   
   const toolInfo = TOOLS.find(t => t.id === 'crop-pdf')!;
 
@@ -38,12 +39,14 @@ const CropPDFPage: React.FC = () => {
     };
     
     setFile(pdfFile);
+    setErrorMessage(null);
   };
 
   const handleCrop = async () => {
     if (!file) return;
     
     setProcessing(true);
+    setErrorMessage(null);
     
     try {
       const processor = PDFProcessor.getInstance();
@@ -60,9 +63,9 @@ const CropPDFPage: React.FC = () => {
       };
       
       setProcessedFile(result);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error cropping PDF:', error);
-      alert('Failed to crop PDF. The PDF might be protected.'); 
+      setErrorMessage(error?.message || 'Failed to crop PDF. The file may be encrypted or restricted.');
     } finally {
       setProcessing(false);
     }
@@ -83,6 +86,7 @@ const CropPDFPage: React.FC = () => {
   const handleReset = () => {
     setFile(null);
     setProcessedFile(null);
+    setErrorMessage(null);
   };
 
   const updateMargin = (side: keyof typeof margins, value: number) => {
@@ -96,198 +100,169 @@ const CropPDFPage: React.FC = () => {
       toolId={toolInfo.id}
     >
         {!processedFile ? (
-          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-4 gap-10">
-            <div className="lg:col-span-3">
+          <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-8">
               {!file ? (
-                <div className="max-w-3xl mx-auto">
-                   <FileUpload
+                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-8">
+                  <FileUpload
                     multiple={false}
                     onFilesSelected={handleFilesSelected}
                   />
                 </div>
               ) : (
-                <div className="bg-white/50 rounded-[2.5rem] shadow-sm overflow-hidden border border-white/50 min-h-[600px] flex flex-col">
-                   <div className="bg-gray-50/50 px-8 py-5 border-b border-gray-100/50 flex items-center justify-between">
-                     <span className="text-xs font-black text-gray-900 uppercase tracking-[0.2em] flex items-center gap-3">
-                       <Scissors className="w-4 h-4 text-blue-600" />
-                       Precision Crop: {file.name}
-                     </span>
-                     <button onClick={handleReset} className="text-[10px] font-black uppercase text-rose-500 tracking-widest hover:bg-rose-50 px-4 py-2 rounded-xl transition-all active:scale-95">Discard</button>
-                   </div>
+                <div className="bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200/80 flex flex-col">
+                  <div className="bg-slate-50/70 px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between gap-3">
+                    <span className="text-xs font-semibold text-slate-800 flex items-center gap-2 truncate">
+                      <Scissors className="w-4 h-4 text-blue-600 shrink-0" />
+                      <span className="truncate">{file.name}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      className="text-xs font-medium text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition-colors shrink-0"
+                    >
+                      Remove
+                    </button>
+                  </div>
                    
-                   <div className="flex-1 p-16 bg-gray-100/30 flex items-center justify-center overflow-auto">
-                      {/* Visual Crop Guide */}
-                      <div className="relative bg-white shadow-2xl border border-gray-100 rounded-sm overflow-hidden" style={{ width: '400px', height: '560px' }}>
-                        {/* Shaded area to be cropped */}
-                        <div className="absolute inset-0 bg-gray-900/40 pointer-events-none backdrop-blur-[1px]"></div>
-                        
-                        {/* The "Safe" area (content kept) */}
-                        <motion.div 
-                          layout
-                          className="absolute bg-white border-2 border-blue-600 shadow-[0_0_0_9999px_rgba(0,0,0,0.3)] z-10"
-                          style={{
-                            top: `${(margins.top / 600) * 100}%`,
-                            bottom: `${(margins.bottom / 600) * 100}%`,
-                            left: `${(margins.left / 400) * 100}%`,
-                            right: `${(margins.right / 400) * 100}%`,
-                          }}
-                        >
-                          <div className="absolute inset-0 flex items-center justify-center opacity-[0.05]">
-                            <CropIcon className="w-24 h-24 text-blue-600" />
-                          </div>
-                          
-                          {/* Corner handles for decoration */}
-                          <div className="absolute -top-1 -left-1 w-4 h-4 border-t-4 border-l-4 border-blue-600 rounded-tl-sm"></div>
-                          <div className="absolute -top-1 -right-1 w-4 h-4 border-t-4 border-r-4 border-blue-600 rounded-tr-sm"></div>
-                          <div className="absolute -bottom-1 -left-1 w-4 h-4 border-b-4 border-l-4 border-blue-600 rounded-bl-sm"></div>
-                          <div className="absolute -bottom-1 -right-1 w-4 h-4 border-b-4 border-r-4 border-blue-600 rounded-br-sm"></div>
-                        </motion.div>
-
-                        <div className="absolute inset-0 flex items-center justify-center opacity-[0.02] pointer-events-none">
-                            <Scissors className="w-64 h-64 -rotate-12" />
+                  <div className="flex-1 p-6 sm:p-10 bg-slate-100/70 flex items-center justify-center overflow-auto">
+                    {/* Visual Crop Guide */}
+                    <div className="relative bg-white shadow-md border border-slate-200 rounded-sm overflow-hidden w-full max-w-[340px] sm:max-w-[380px] aspect-[400/560]">
+                      <div className="absolute inset-0 bg-slate-900/35 pointer-events-none" />
+                      
+                      <motion.div 
+                        layout
+                        className="absolute bg-white border-2 border-blue-600 shadow-[0_0_0_9999px_rgba(15,23,42,0.3)] z-10"
+                        style={{
+                          top: `${(margins.top / 600) * 100}%`,
+                          bottom: `${(margins.bottom / 600) * 100}%`,
+                          left: `${(margins.left / 400) * 100}%`,
+                          right: `${(margins.right / 400) * 100}%`,
+                        }}
+                      >
+                        <div className="absolute inset-0 flex items-center justify-center opacity-10">
+                          <CropIcon className="w-16 h-16 text-blue-600" />
                         </div>
-                      </div>
-                   </div>
+                        <div className="absolute -top-1 -left-1 w-3.5 h-3.5 border-t-4 border-l-4 border-blue-600 rounded-tl-sm" />
+                        <div className="absolute -top-1 -right-1 w-3.5 h-3.5 border-t-4 border-r-4 border-blue-600 rounded-tr-sm" />
+                        <div className="absolute -bottom-1 -left-1 w-3.5 h-3.5 border-b-4 border-l-4 border-blue-600 rounded-bl-sm" />
+                        <div className="absolute -bottom-1 -right-1 w-3.5 h-3.5 border-b-4 border-r-4 border-blue-600 rounded-br-sm" />
+                      </motion.div>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
 
-            <div className="space-y-8">
-              <div className="bg-white/60 backdrop-blur-xl rounded-[2.5rem] shadow-sm p-8 border border-white h-full flex flex-col">
-                <div className="flex items-center gap-4 mb-10 pb-6 border-b border-gray-100/50">
-                  <div className="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm">
-                    <MoveVertical className="w-6 h-6" />
+            <div className="lg:col-span-4">
+              <div className="bg-white rounded-2xl shadow-sm p-5 sm:p-6 border border-slate-200/80 flex flex-col gap-5">
+                <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
+                  <div className="w-9 h-9 bg-blue-50 border border-blue-100 rounded-xl flex items-center justify-center text-blue-600 shrink-0">
+                    <MoveVertical className="w-4 h-4" />
                   </div>
-                  <h3 className="font-black text-gray-900 tracking-tight text-xl">Presets</h3>
-                </div>
-
-                <div className="flex-1 space-y-10">
-                  {/* Vertical Margins */}
-                  <div className="space-y-6">
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between px-1">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Top Zone</label>
-                          <span className="text-[10px] font-black text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg">{margins.top} PT</span>
-                        </div>
-                        <input 
-                          type="range" min="0" max="250" step="1"
-                          value={margins.top}
-                          onChange={(e) => updateMargin('top', parseInt(e.target.value))}
-                          className="w-full accent-blue-600 h-1.5 bg-gray-100 rounded-full appearance-none cursor-pointer"
-                        />
-                    </div>
-                    
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between px-1">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Bottom Zone</label>
-                          <span className="text-[10px] font-black text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg">{margins.bottom} PT</span>
-                        </div>
-                        <input 
-                          type="range" min="0" max="250" step="1"
-                          value={margins.bottom}
-                          onChange={(e) => updateMargin('bottom', parseInt(e.target.value))}
-                          className="w-full accent-blue-600 h-1.5 bg-gray-100 rounded-full appearance-none cursor-pointer"
-                        />
-                    </div>
-                  </div>
-
-                  <div className="h-px bg-gray-100/50" />
-
-                  {/* Horizontal Margins */}
-                  <div className="space-y-6">
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between px-1">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Left Zone</label>
-                          <span className="text-[10px] font-black text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg">{margins.left} PT</span>
-                        </div>
-                        <input 
-                          type="range" min="0" max="180" step="1"
-                          value={margins.left}
-                          onChange={(e) => updateMargin('left', parseInt(e.target.value))}
-                          className="w-full accent-blue-600 h-1.5 bg-gray-100 rounded-full appearance-none cursor-pointer"
-                        />
-                    </div>
-                    
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between px-1">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Right Zone</label>
-                          <span className="text-[10px] font-black text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg">{margins.right} PT</span>
-                        </div>
-                        <input 
-                          type="range" min="0" max="180" step="1"
-                          value={margins.right}
-                          onChange={(e) => updateMargin('right', parseInt(e.target.value))}
-                          className="w-full accent-blue-600 h-1.5 bg-gray-100 rounded-full appearance-none cursor-pointer"
-                        />
-                    </div>
+                  <div>
+                    <h3 className="font-semibold text-slate-900 text-sm">Crop Margins</h3>
+                    <p className="text-xs text-slate-500">Adjust trim zones in points (pt)</p>
                   </div>
                 </div>
 
-                <div className="mt-12">
-                    <button
-                        onClick={handleCrop}
-                        disabled={processing || !file}
-                        className="w-full btn btn-primary bg-blue-600 hover:bg-blue-700 py-5 text-lg flex items-center justify-center gap-4 disabled:opacity-50 shadow-xl shadow-blue-500/10 active:scale-95 transition-all group"
-                    >
-                        {processing ? (
-                        <>
-                            <RefreshCw className="w-6 h-6 animate-spin" />
-                            Processing...
-                        </>
-                        ) : (
-                        <>
-                            Apply Crop
-                            <ArrowRight className="w-6 h-6 group-hover:translate-x-1.5 transition-transform" />
-                        </>
-                        )}
-                    </button>
-                    <p className="text-[9px] font-black text-gray-400 uppercase text-center mt-5 tracking-[0.2em] leading-relaxed">Changes will be applied to all pages globally</p>
+                <div className="space-y-4">
+                  {[
+                    { key: 'top' as const, label: 'Top Margin', max: 250 },
+                    { key: 'bottom' as const, label: 'Bottom Margin', max: 250 },
+                    { key: 'left' as const, label: 'Left Margin', max: 180 },
+                    { key: 'right' as const, label: 'Right Margin', max: 180 },
+                  ].map((item) => (
+                    <div key={item.key} className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-xs font-medium text-slate-700">{item.label}</label>
+                        <span className="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-2.5 py-0.5 rounded-md whitespace-nowrap tabular-nums">
+                          {margins[item.key]} pt
+                        </span>
+                      </div>
+                      <input 
+                        type="range" min="0" max={item.max} step="1"
+                        value={margins[item.key]}
+                        onChange={(e) => updateMargin(item.key, parseInt(e.target.value, 10))}
+                        className="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-full appearance-none cursor-pointer"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                {errorMessage && (
+                  <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <span>{errorMessage}</span>
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={handleCrop}
+                    disabled={processing || !file}
+                    className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed py-3 px-4 rounded-xl text-sm font-semibold text-white transition-colors flex items-center justify-center gap-2"
+                  >
+                    {processing ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        Cropping PDF...
+                      </>
+                    ) : (
+                      <>
+                        Apply Crop
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
+                  </button>
+                  <p className="text-[11px] text-slate-400 text-center mt-2.5">
+                    Margins apply to all pages in the document
+                  </p>
                 </div>
               </div>
             </div>
           </div>
         ) : (
-          <div className="max-w-5xl mx-auto space-y-12 animate-fade-in">
-            {/* Success State */}
-            <div className="max-w-3xl mx-auto text-center bg-white/50 backdrop-blur-xl rounded-[3rem] shadow-sm p-14 border border-white/50 relative overflow-hidden">
-               <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 bg-emerald-500/10 rounded-full blur-[80px] pointer-events-none" />
-
-              <div className="w-24 h-24 bg-emerald-600 rounded-[2rem] flex items-center justify-center mx-auto mb-8 shadow-lg shadow-emerald-500/20 relative z-10">
-                <CheckCircle2 size={48} className="text-white" />
+          <div className="max-w-5xl mx-auto space-y-8 animate-fade-in">
+            <div className="max-w-xl mx-auto text-center bg-white rounded-2xl shadow-sm p-6 sm:p-10 border border-slate-200/80">
+              <div className="w-14 h-14 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                <CheckCircle2 size={28} className="text-emerald-600" />
               </div>
-              <h2 className="text-4xl font-black text-gray-900 mb-4 tracking-tight relative z-10">
-                Masterfully Trimmed!
+              <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 mb-2">
+                PDF Cropped
               </h2>
-              <p className="text-gray-500 text-lg mb-12 font-medium relative z-10">
-                Your PDF margins have been adjusted to your exact specifications.
+              <p className="text-slate-500 text-sm mb-8">
+                Your PDF margins have been trimmed to your specifications.
               </p>
 
-              <div className="flex flex-col sm:flex-row justify-center gap-5 relative z-10">
+              <div className="flex flex-col sm:flex-row justify-center gap-3">
                 <button
+                  type="button"
                   onClick={handleDownload}
-                  className="btn btn-primary bg-emerald-600 hover:bg-emerald-700 px-12 py-5 flex items-center justify-center gap-3 text-lg font-black uppercase tracking-widest shadow-xl shadow-emerald-500/10 active:scale-95 transition-all"
+                  className="bg-slate-900 hover:bg-slate-800 px-6 py-3 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold text-white transition-colors"
                 >
-                  <Download size={24} />
-                  Download
+                  <Download size={18} />
+                  Download Cropped PDF
                 </button>
                 <button
+                  type="button"
                   onClick={handleReset}
-                  className="btn btn-secondary px-12 py-5 border-gray-100 hover:bg-gray-50 text-gray-600 font-black text-xs uppercase tracking-widest active:scale-95 transition-all"
+                  className="bg-white hover:bg-slate-50 border border-slate-200 px-6 py-3 rounded-xl text-sm font-semibold text-slate-700 transition-colors"
                 >
-                  Crop Another
+                  Crop Another File
                 </button>
               </div>
             </div>
 
-            {/* Preview */}
             <div className="max-w-5xl mx-auto">
-              <div className="bg-gray-50/50 px-10 py-6 border-b border-gray-100/50 rounded-t-[2.5rem] border-x border-t flex items-center gap-4">
-                <CropIcon size={20} className="text-blue-600" />
-                <h3 className="text-gray-900 font-black text-xs uppercase tracking-[0.2em]">
+              <div className="bg-slate-50/70 px-5 py-3.5 border border-slate-200/80 rounded-t-2xl flex items-center gap-2.5">
+                <CropIcon size={16} className="text-blue-600" />
+                <h3 className="text-slate-800 font-semibold text-xs">
                   Cropped Preview
                 </h3>
               </div>
-              <div className="bg-white/40 backdrop-blur-xl rounded-b-[2.5rem] shadow-xl border border-gray-100/50 p-10 min-h-[600px]">
+              <div className="bg-white rounded-b-2xl shadow-sm border-x border-b border-slate-200/80 p-4 sm:p-6 min-h-[420px]">
                 <PDFPreview file={processedFile} />
               </div>
             </div>

@@ -1,16 +1,21 @@
 'use client';
 
 import React, { useState } from 'react';
-import { PDFFile, ProcessedPDFFile } from '@/types';
+import { PDFFile } from '@/types';
 import FileUpload from '@/components/FileUpload';
 import PDFProcessor from '@/lib/pdf-processor';
-import { Image as ImageIcon, Download, ArrowRight } from 'lucide-react';
+import ToolPageLayout from '@/components/ToolPageLayout';
+import { TOOLS } from '@/lib/tools';
+import { Image as ImageIcon, Download, ArrowRight, RefreshCw, AlertCircle } from 'lucide-react';
 
 const PdfToJpgPage: React.FC = () => {
   const [file, setFile] = useState<PDFFile | null>(null);
   const [images, setImages] = useState<string[]>([]);
   const [processing, setProcessing] = useState(false);
   const [processed, setProcessed] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const toolInfo = TOOLS.find(t => t.id === 'pdf-to-jpg')!;
 
   const handleFilesSelected = async (newFiles: File[]) => {
     if (newFiles.length > 0) {
@@ -24,21 +29,23 @@ const PdfToJpgPage: React.FC = () => {
       });
       setProcessed(false);
       setImages([]);
+      setErrorMessage(null);
     }
   };
 
   const handleConvert = async () => {
     if (!file) return;
     setProcessing(true);
+    setErrorMessage(null);
 
     try {
       const processor = PDFProcessor.getInstance();
       const imgs = await processor.convertToImages(file.file, 'jpeg');
       setImages(imgs);
       setProcessed(true);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error converting PDF to JPG:', error);
-      alert('Failed to convert PDF to JPG.');
+      setErrorMessage(error?.message || 'Failed to convert PDF to JPG. The file may be encrypted.');
     } finally {
       setProcessing(false);
     }
@@ -54,86 +61,100 @@ const PdfToJpgPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen">
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center mb-12">
-          <h1 className="text-2xl sm:text-3xl font-bold font-sans text-slate-900 tracking-tight mb-2">
-            PDF to JPG
-          </h1>
-          <p className="text-lg text-text-secondary max-w-2xl mx-auto">
-            Convert each PDF page into a JPG or extract all images contained in the PDF.
-          </p>
+    <ToolPageLayout
+      title={toolInfo.name}
+      description={toolInfo.description}
+      toolId={toolInfo.id}
+    >
+      {!file ? (
+        <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-8">
+          <FileUpload multiple={false} onFilesSelected={handleFilesSelected} />
         </div>
+      ) : (
+        <div className="max-w-5xl mx-auto">
+          {!processed ? (
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8 max-w-md mx-auto text-center">
+              <div className="w-12 h-12 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-center mx-auto mb-4 text-amber-600">
+                <ImageIcon className="w-5 h-5" />
+              </div>
+              <h3 className="font-semibold text-base text-slate-900 truncate" title={file.name}>{file.name}</h3>
+              <p className="text-xs text-slate-500 mt-1 mb-5">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
 
-        {!file ? (
-           <div className="max-w-2xl mx-auto">
-            <FileUpload multiple={false} onFilesSelected={handleFilesSelected} />
-          </div>
-        ) : (
-          <div className="max-w-6xl mx-auto">
-             {!processed ? (
-                <div className="bg-white rounded-xl shadow-strong p-8 max-w-md mx-auto text-center">
-                    <div className="mb-6">
-                       <h3 className="font-bold text-lg">{file.name}</h3>
-                       <p className="text-sm text-gray-500">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
-                    </div>
+              {errorMessage && (
+                <div className="mb-4 flex items-start gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 text-left">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{errorMessage}</span>
+                </div>
+              )}
 
-                    <button
-                         onClick={handleConvert}
-                         disabled={processing}
-                         className="w-full btn bg-yellow-400 text-gray-900 shadow-xl shadow-yellow-500/20 hover:bg-yellow-500 py-4 mt-6 font-black uppercase tracking-widest active:scale-95 transition-all flex items-center justify-center gap-3"
-                       >
-                          {processing ? (
-                            <>
-                              <div className="loading-spinner w-5 h-5 border-gray-900/30 border-t-gray-900" />
-                              Converting...
-                            </>
-                          ) : (
-                            <>
-                              Convert to JPG
-                              <ArrowRight className="w-5 h-5" />
-                            </>
-                          )}
-                    </button>
-                     <button 
-                        onClick={() => setFile(null)} 
-                        className="w-full btn btn-secondary mt-4 py-3 text-xs font-black uppercase tracking-[0.2em] border-none bg-gray-50 hover:bg-rose-50 hover:text-rose-500 transition-all"
-                     >
-                       Remove and start over
-                     </button>
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={handleConvert}
+                  disabled={processing}
+                  className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 text-white py-3 px-4 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2"
+                >
+                  {processing ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      Converting to JPG...
+                    </>
+                  ) : (
+                    <>
+                      Convert to JPG
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setFile(null); setErrorMessage(null); }}
+                  className="w-full py-2 text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors"
+                >
+                  Choose a different file
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-6 animate-fade-in">
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-semibold text-slate-900">PDF Converted to JPG</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">{images.length} page images ready to download</p>
                 </div>
-             ) : (
-                <div className="space-y-8 animate-fade-in">
-                    <div className="text-center">
-                       <h2 className="text-2xl font-bold mb-4">PDF Converted to JPG!</h2>
-                       <p className="text-gray-600 mb-8">Download these images to your computer.</p>
-                       <button onClick={() => { setFile(null); setProcessed(false); }} className="text-primary-blue hover:underline">Convert another PDF</button>
+                <button
+                  type="button"
+                  onClick={() => { setFile(null); setProcessed(false); setImages([]); }}
+                  className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors self-start sm:self-auto"
+                >
+                  Convert Another PDF
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                {images.map((img, idx) => (
+                  <div key={idx} className="bg-white p-3 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col gap-3">
+                    <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
+                      <img src={img} alt={`Page ${idx + 1}`} className="w-full h-full object-cover" />
                     </div>
-                    
-                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                        {images.map((img, idx) => (
-                           <div key={idx} className="bg-white p-2 rounded-lg shadow-sm border relative">
-                              <div className="relative aspect-[3/4] overflow-hidden rounded-md group">
-                                <img src={img} alt={`Page ${idx + 1}`} className="w-full h-full object-cover" />
-                                <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-100 transition-opacity">
-                                   <button 
-                                     onClick={() => handleDownloadImage(img, idx)}
-                                     className="bg-white text-gray-900 px-6 py-2.5 rounded-xl font-bold hover:bg-gray-100 flex items-center gap-2 shadow-2xl active:scale-95 transition-all"
-                                   >
-                                      <Download size={18} /> Download
-                                   </button>
-                                </div>
-                              </div>
-                              <div className="text-center mt-3 text-xs font-black uppercase text-gray-400 tracking-widest">Page {idx + 1}</div>
-                           </div>
-                        ))}
-                     </div>
-                </div>
-             )}
-          </div>
-        )}
-      </div>
-    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-slate-600">Page {idx + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadImage(img, idx)}
+                        className="bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                      >
+                        <Download size={13} /> Save
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </ToolPageLayout>
   );
 };
 

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { PDFFile, ProcessedPDFFile } from '@/types';
 import FileUpload from '@/components/FileUpload';
 import PDFPreview from '@/components/PDFPreview';
-import { Plus, Download, ArrowRight, Trash2, GripVertical, CheckCircle2, RefreshCw, Layers } from 'lucide-react';
+import { Plus, Download, ArrowRight, Trash2, GripVertical, CheckCircle2, RefreshCw, Layers, AlertCircle } from 'lucide-react';
 import PDFProcessor from '@/lib/pdf-processor';
 import ToolPageLayout from '@/components/ToolPageLayout';
 import { TOOLS } from '@/lib/tools';
@@ -14,6 +14,7 @@ const MergePDFPage: React.FC = () => {
   const [files, setFiles] = useState<PDFFile[]>([]);
   const [processing, setProcessing] = useState(false);
   const [processedFiles, setProcessedFiles] = useState<ProcessedPDFFile[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const toolInfo = TOOLS.find(t => t.id === 'merge-pdf')!;
 
@@ -27,6 +28,7 @@ const MergePDFPage: React.FC = () => {
     }));
     
     setFiles(prev => [...prev, ...pdfFiles]);
+    setErrorMessage(null);
   };
 
   const handleRemoveFile = (fileId: string) => {
@@ -44,6 +46,7 @@ const MergePDFPage: React.FC = () => {
     if (files.length === 0) return;
     
     setProcessing(true);
+    setErrorMessage(null);
     
     try {
       const processor = PDFProcessor.getInstance();
@@ -60,9 +63,9 @@ const MergePDFPage: React.FC = () => {
       };
       
       setProcessedFiles([processedFile]);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error merging PDFs:', error);
-      alert('Failed to merge PDFs. Please try perfectly valid PDF files.'); 
+      setErrorMessage(error?.message || 'Failed to merge PDFs. Please ensure all files are valid, unencrypted PDFs.');
     } finally {
       setProcessing(false);
     }
@@ -82,6 +85,7 @@ const MergePDFPage: React.FC = () => {
   const handleReset = () => {
     setFiles([]);
     setProcessedFiles([]);
+    setErrorMessage(null);
   };
 
   return (
@@ -91,29 +95,30 @@ const MergePDFPage: React.FC = () => {
       toolId={toolInfo.id}
     >
         {processedFiles.length === 0 ? (
-          <div className="space-y-12">
+          <div className="space-y-8">
             {files.length === 0 ? (
-              <div className="max-w-3xl mx-auto">
+              <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-8">
                 <FileUpload
                   multiple={true}
                   onFilesSelected={handleFilesSelected}
                 />
               </div>
             ) : (
-              <div className="max-w-5xl mx-auto space-y-10">
-                <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-gray-100/50">
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 bg-blue-600 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
-                      <Layers size={28} />
+              <div className="max-w-5xl mx-auto space-y-6">
+                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-blue-50 border border-blue-100 rounded-xl flex items-center justify-center text-blue-600 shrink-0">
+                      <Layers size={20} />
                     </div>
                     <div>
-                      <h2 className="text-2xl font-black text-gray-900 tracking-tight">Merge Queue</h2>
-                      <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px]">{files.length} documents ready to combine</p>
+                      <h2 className="text-base font-semibold text-slate-900">Merge Queue</h2>
+                      <p className="text-slate-500 text-xs">{files.length} documents selected · Drag cards to reorder</p>
                     </div>
                   </div>
                   
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2.5">
                     <button
+                      type="button"
                       onClick={() => {
                         const input = document.createElement('input');
                         input.type = 'file';
@@ -125,64 +130,63 @@ const MergePDFPage: React.FC = () => {
                         };
                         input.click();
                       }}
-                      className="px-6 py-3 rounded-xl bg-blue-50 text-blue-600 font-extrabold text-xs uppercase tracking-widest hover:bg-blue-100 transition-all flex items-center gap-2"
+                      className="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold text-xs hover:bg-slate-800 transition-colors flex items-center gap-1.5"
                     >
-                      <Plus className="w-4 h-4" />
-                      Add More
+                      <Plus className="w-3.5 h-3.5" />
+                      Add Files
                     </button>
                     <button
+                      type="button"
                       onClick={handleReset}
-                      className="px-6 py-3 rounded-xl bg-rose-50 text-rose-500 font-extrabold text-xs uppercase tracking-widest hover:bg-rose-100 transition-all"
+                      className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-rose-600 font-medium text-xs hover:bg-rose-50 transition-colors"
                     >
-                      Reset All
+                      Clear All
                     </button>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <AnimatePresence mode="popLayout">
                     {files.map((file, index) => (
                       <motion.div
                         layout
-                        initial={{ opacity: 0, scale: 0.9 }}
+                        initial={{ opacity: 0, scale: 0.96 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.9 }}
+                        exit={{ opacity: 0, scale: 0.96 }}
                         key={file.id}
-                        className="group relative bg-white/60 backdrop-blur-sm border border-white rounded-[2rem] p-6 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+                        className="group relative bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all cursor-grab active:cursor-grabbing"
                         draggable
                         onDragStartCapture={(e: React.DragEvent) => e.dataTransfer.setData('text/plain', index.toString())}
                         onDragOverCapture={(e: React.DragEvent) => e.preventDefault()}
                         onDropCapture={(e: React.DragEvent) => {
                           e.preventDefault();
-                          const fromIndex = parseInt(e.dataTransfer.getData('text/plain'));
+                          const fromIndex = parseInt(e.dataTransfer.getData('text/plain'), 10);
                           const toIndex = index;
                           if (fromIndex !== toIndex) handleReorder(fromIndex, toIndex);
                         }}
                       >
-                        <div className="absolute top-4 left-4 w-8 h-8 bg-blue-500 text-white rounded-xl flex items-center justify-center font-black text-xs shadow-md group-hover:scale-110 transition-transform">
-                          {index + 1}
+                        <div className="flex items-center justify-between mb-4">
+                          <span className="w-7 h-7 bg-slate-900 text-white rounded-lg flex items-center justify-center font-semibold text-xs">
+                            {index + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveFile(file.id)}
+                            className="w-8 h-8 bg-slate-50 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg flex items-center justify-center transition-colors"
+                            title="Remove from queue"
+                          >
+                            <Trash2 size={15} />
+                          </button>
                         </div>
-                        
-                        <button
-                          onClick={() => handleRemoveFile(file.id)}
-                          className="absolute top-4 right-4 w-9 h-9 bg-rose-50 text-rose-500 rounded-xl flex items-center justify-center border border-rose-100/50 shadow-sm hover:bg-rose-100 transition-all active:scale-90 z-20"
-                          title="Remove from queue"
-                        >
-                          <Trash2 size={16} />
-                        </button>
 
-                        <div className="flex flex-col items-center text-center pt-8 pb-4">
-                          <div className="w-16 h-20 bg-gray-50 rounded-lg border border-gray-100 flex items-center justify-center mb-5 relative overflow-hidden shadow-inner group-hover:scale-105 transition-transform">
-                            {/* Decorative lines represent PDF content */}
-                            <div className="absolute inset-x-2 top-4 h-1 bg-gray-200 rounded-full" />
-                            <div className="absolute inset-x-2 top-7 h-1 bg-gray-200 rounded-full opacity-60" />
-                            <div className="absolute inset-x-2 bottom-4 h-1 bg-gray-200 rounded-full opacity-40" />
-                            <GripVertical className="text-gray-300 w-4 h-4 cursor-grab" />
+                        <div className="flex flex-col items-center text-center py-2">
+                          <div className="w-12 h-14 bg-slate-50 rounded-lg border border-slate-200/80 flex items-center justify-center mb-3">
+                            <GripVertical className="text-slate-400 w-4 h-4" />
                           </div>
-                          <h3 className="font-black text-gray-900 text-sm truncate w-full px-2" title={file.name}>
+                          <h3 className="font-semibold text-slate-900 text-sm truncate w-full" title={file.name}>
                             {file.name}
                           </h3>
-                          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-2">
+                          <p className="text-xs text-slate-500 mt-1 tabular-nums">
                             {(file.size / 1024 / 1024).toFixed(2)} MB
                           </p>
                         </div>
@@ -191,76 +195,81 @@ const MergePDFPage: React.FC = () => {
                   </AnimatePresence>
                 </div>
 
-                <div className="flex justify-center pt-8">
+                {errorMessage && (
+                  <div className="max-w-lg mx-auto flex items-start gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <span>{errorMessage}</span>
+                  </div>
+                )}
+
+                <div className="flex flex-col items-center pt-2">
                   <button
+                    type="button"
                     onClick={handleMerge}
                     disabled={processing || files.length < 2}
-                    className="btn btn-primary bg-blue-600 hover:bg-blue-700 px-16 py-6 text-xl flex items-center gap-5 disabled:opacity-50 shadow-[0_25px_50px_-12px_rgba(37,99,235,0.4)] transition-all group active:scale-95"
+                    className="bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed px-8 py-3.5 rounded-xl text-sm font-semibold text-white flex items-center gap-2 transition-colors"
                   >
                     {processing ? (
                       <>
-                        <RefreshCw className="w-7 h-7 animate-spin" />
-                        Merging Content...
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        Merging PDFs...
                       </>
                     ) : (
                       <>
-                        Merge All Files
-                        <ArrowRight className="w-7 h-7 group-hover:translate-x-1.5 transition-transform" />
+                        Merge {files.length} Files
+                        <ArrowRight className="w-4 h-4" />
                       </>
                     )}
                   </button>
+                  {files.length < 2 && (
+                    <p className="text-center text-slate-500 text-xs mt-3">
+                      Add at least 2 PDF files to merge
+                    </p>
+                  )}
                 </div>
-                {files.length < 2 && (
-                  <p className="text-center text-gray-400 font-bold text-[10px] uppercase tracking-[0.2em] mt-6">
-                    Please select at least 2 files to continue
-                  </p>
-                )}
               </div>
             )}
           </div>
         ) : (
-          <div className="max-w-5xl mx-auto space-y-12 animate-fade-in">
-            {/* Success State */}
-            <div className="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-[3rem] p-10 md:p-14 text-white shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-10">
-               {/* Background Decorative Element */}
-               <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-20 -mt-20 blur-3xl pointer-events-none" />
-
-               <div className="flex items-center gap-8 relative z-10 text-center md:text-left">
-                <div className="w-24 h-24 bg-white/20 backdrop-blur-xl rounded-[2rem] flex items-center justify-center flex-shrink-0 shadow-inner">
-                  <CheckCircle2 size={48} className="text-white" />
+          <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
+              <div className="flex items-center gap-4 text-center md:text-left">
+                <div className="w-12 h-12 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center shrink-0">
+                  <CheckCircle2 size={24} className="text-emerald-600" />
                 </div>
                 <div>
-                  <h2 className="text-4xl font-black tracking-tight mb-3">Merge Finish!</h2>
-                  <p className="text-emerald-50 text-lg font-medium">Your {files.length} documents were successfully combined into one.</p>
+                  <h2 className="text-lg sm:text-xl font-semibold text-slate-900">PDFs Merged Successfully</h2>
+                  <p className="text-slate-500 text-sm">Combined {files.length} documents into one PDF.</p>
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-4 relative z-10 w-full md:w-auto">
+              <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
                 <button
+                  type="button"
                   onClick={() => handleDownload(processedFiles[0])}
-                  className="btn bg-white text-emerald-600 hover:bg-gray-50 px-10 py-5 text-sm font-black uppercase tracking-widest shadow-xl flex items-center justify-center gap-3 active:scale-95 transition-all"
+                  className="bg-slate-900 hover:bg-slate-800 px-6 py-3 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 transition-colors"
                 >
-                  <Download size={20} />
-                  Get Merged PDF
+                  <Download size={18} />
+                  Download Merged PDF
                 </button>
                 <button
+                  type="button"
                   onClick={handleReset}
-                  className="btn bg-emerald-500/30 text-white hover:bg-emerald-500/50 border border-white/20 px-10 py-5 text-sm font-black uppercase tracking-widest active:scale-95 transition-all"
+                  className="bg-white hover:bg-slate-50 border border-slate-200 px-6 py-3 rounded-xl text-sm font-semibold text-slate-700 transition-colors"
                 >
                   Merge More
                 </button>
               </div>
             </div>
 
-            {/* Preview Card */}
-            <div className="bg-white/70 backdrop-blur-2xl border border-white rounded-[3rem] shadow-xl overflow-hidden">
-              <div className="px-10 py-8 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
-                <span className="text-gray-900 font-black flex items-center gap-3 text-xs uppercase tracking-[0.2em]">
-                  <Layers size={20} className="text-emerald-600" />
+            <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-slate-200/80 flex items-center gap-2.5 bg-slate-50/70">
+                <Layers size={16} className="text-blue-600" />
+                <span className="text-slate-800 font-semibold text-xs">
                   Combined PDF Preview
                 </span>
               </div>
-              <div className="p-10 bg-white/40">
+              <div className="p-4 sm:p-6">
                 <PDFPreview file={processedFiles[0]} />
               </div>
             </div>

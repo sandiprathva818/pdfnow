@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { PDFFile, ProcessedPDFFile } from '@/types';
 import FileUpload from '@/components/FileUpload';
-import { Download, ArrowRight, RefreshCw, CheckCircle2, Archive } from 'lucide-react';
+import { Download, ArrowRight, RefreshCw, CheckCircle2, Archive, AlertCircle } from 'lucide-react';
 import PDFProcessor from '@/lib/pdf-processor';
 import ToolPageLayout from '@/components/ToolPageLayout';
 import { TOOLS } from '@/lib/tools';
@@ -50,18 +50,21 @@ const PDFtoPDFAPage: React.FC = () => {
   const [processing, setProcessing] = useState(false);
   const [processedFile, setProcessedFile] = useState<ProcessedPDFFile | null>(null);
   const [selectedLevel, setSelectedLevel] = useState(CONFORMANCE_LEVELS[1]); // Default to PDF/A-2b
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   
   const toolInfo = TOOLS.find(t => t.id === 'pdf-to-pdfa')!;
 
   const handleFilesSelected = (newFiles: File[]) => {
     if (newFiles.length === 0) return;
     setFile(newFiles[0]);
+    setErrorMessage(null);
   };
 
   const handleProcess = async () => {
     if (!file) return;
     
     setProcessing(true);
+    setErrorMessage(null);
     
     try {
       const processor = PDFProcessor.getInstance();
@@ -78,9 +81,9 @@ const PDFtoPDFAPage: React.FC = () => {
       };
       
       setProcessedFile(result);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error converting to PDF/A:', error);
-      alert('Failed to convert to PDF/A. The file might be protected or incompatible.'); 
+      setErrorMessage(error?.message || 'Failed to convert to PDF/A. The file may be encrypted.');
     } finally {
       setProcessing(false);
     }
@@ -101,6 +104,7 @@ const PDFtoPDFAPage: React.FC = () => {
   const handleReset = () => {
     setFile(null);
     setProcessedFile(null);
+    setErrorMessage(null);
   };
 
   return (
@@ -112,56 +116,48 @@ const PDFtoPDFAPage: React.FC = () => {
         {!processedFile ? (
           <div className="max-w-3xl mx-auto">
             {!file ? (
-              <FileUpload
-                multiple={false}
-                onFilesSelected={handleFilesSelected}
-              />
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-8">
+                <FileUpload
+                  multiple={false}
+                  onFilesSelected={handleFilesSelected}
+                />
+              </div>
             ) : (
-              <div className="animate-fade-in space-y-8">
-                {/* Conformance Info Box (Matches Image 2) */}
-                <div className="bg-blue-50/50 rounded-2xl p-6 border border-blue-100/50">
-                  <p className="text-gray-700 leading-relaxed mb-4">
-                    PDF/A is an ISO-standardized version of the Portable Document Format (PDF) specialized for use in the archiving and long-term preservation of electronic documents.
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8 space-y-6">
+                <div className="bg-blue-50/60 rounded-xl p-4 border border-blue-100">
+                  <p className="text-slate-700 text-xs sm:text-sm leading-relaxed mb-2">
+                    PDF/A is an ISO-standardized version of PDF specialized for archiving and long-term preservation of electronic documents.
                   </p>
-                  <p className="text-gray-900 font-bold">
-                    Choose with what conformance level you want to convert your document:
+                  <p className="text-slate-900 font-semibold text-xs sm:text-sm">
+                    Select a conformance level below:
                   </p>
                 </div>
 
-                {/* Level Selection Section */}
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <label className="text-sm font-black text-gray-900 uppercase tracking-widest">
-                      Set the PDF/A conformance level
-                    </label>
-                    <div className="relative">
-                      <select 
-                        value={selectedLevel.id}
-                        onChange={(e) => {
-                          const level = CONFORMANCE_LEVELS.find(l => l.id === e.target.value);
-                          if (level) setSelectedLevel(level);
-                        }}
-                        className="w-full bg-white border border-gray-200 rounded-xl px-5 py-4 text-gray-900 font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all cursor-pointer shadow-sm"
-                      >
-                        {CONFORMANCE_LEVELS.map(level => (
-                          <option key={level.id} value={level.id}>{level.label}</option>
-                        ))}
-                      </select>
-                      <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
-                        <RefreshCw className="w-5 h-5" />
-                      </div>
-                    </div>
-                  </div>
+                <div className="space-y-3">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    PDF/A Conformance Level
+                  </label>
+                  <select 
+                    value={selectedLevel.id}
+                    onChange={(e) => {
+                      const level = CONFORMANCE_LEVELS.find(l => l.id === e.target.value);
+                      if (level) setSelectedLevel(level);
+                    }}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 font-medium focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition-all cursor-pointer"
+                  >
+                    {CONFORMANCE_LEVELS.map(level => (
+                      <option key={level.id} value={level.id}>{level.label}</option>
+                    ))}
+                  </select>
 
-                  {/* Level Details */}
-                  <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
-                    <p className="text-gray-500 text-sm font-medium">
+                  <div className="bg-slate-50 rounded-xl p-4 border border-slate-200/70 space-y-2">
+                    <p className="text-slate-700 text-xs font-medium">
                       {selectedLevel.description}
                     </p>
-                    <ul className="space-y-2">
+                    <ul className="space-y-1.5">
                       {selectedLevel.features.map((feature, i) => (
-                        <li key={i} className="flex items-start gap-3 text-sm text-gray-600">
-                          <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-gray-400 flex-shrink-0" />
+                        <li key={i} className="flex items-start gap-2 text-xs text-slate-600">
+                          <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-slate-400 flex-shrink-0" />
                           {feature}
                         </li>
                       ))}
@@ -169,45 +165,49 @@ const PDFtoPDFAPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Vertical Divider */}
-                <div className="h-px bg-gray-100" />
+                {errorMessage && (
+                  <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <span>{errorMessage}</span>
+                  </div>
+                )}
 
-                {/* File Preview and Process Button */}
-                <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
-                      <Archive className="w-6 h-6" />
+                <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 bg-blue-50 border border-blue-100 rounded-xl flex items-center justify-center text-blue-600 shrink-0">
+                      <Archive className="w-5 h-5" />
                     </div>
-                    <div>
-                      <h3 className="font-bold text-gray-900">{file.name}</h3>
-                      <p className="text-[10px] text-gray-400 font-black uppercase tracking-wider italic">
-                        {(file.size / 1024).toFixed(1)} KB • READY
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-slate-900 text-sm truncate" title={file.name}>{file.name}</h3>
+                      <p className="text-xs text-slate-500">
+                        {(file.size / 1024).toFixed(1)} KB
                       </p>
                     </div>
                   </div>
                   
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2.5">
                     <button 
+                      type="button"
                       onClick={handleReset}
-                      className="p-3 rounded-xl bg-gray-50 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-all"
-                      title="Remove file"
+                      className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-medium transition-colors"
                     >
-                      <RefreshCw className="w-5 h-5" />
+                      Change File
                     </button>
                     <button
+                      type="button"
                       onClick={handleProcess}
                       disabled={processing}
-                      className="btn bg-[#e53935] hover:bg-[#d32f2f] text-white px-8 py-4 text-lg font-black uppercase tracking-widest flex items-center gap-3 shadow-xl shadow-red-500/20 active:scale-95 transition-all disabled:opacity-50"
+                      className="bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 text-white px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors"
                     >
                       {processing ? (
                         <>
-                          <RefreshCw className="w-6 h-6 animate-spin" />
+                          <RefreshCw className="w-4 h-4 animate-spin" />
                           Converting...
                         </>
                       ) : (
                         <>
                           Convert to PDF/A
-                          <ArrowRight className="w-6 h-6" />
+                          <ArrowRight className="w-4 h-4" />
                         </>
                       )}
                     </button>
@@ -217,32 +217,32 @@ const PDFtoPDFAPage: React.FC = () => {
             )}
           </div>
         ) : (
-          <div className="max-w-2xl mx-auto text-center bg-white/50 rounded-[3rem] p-12 border border-white/50 shadow-sm animate-fade-in relative overflow-hidden">
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 bg-emerald-500/10 rounded-full blur-[80px] pointer-events-none" />
-              
-              <div className="w-24 h-24 bg-emerald-600 rounded-[2rem] flex items-center justify-center mx-auto mb-8 shadow-lg shadow-emerald-500/20 relative z-10">
-                <CheckCircle2 className="w-12 h-12 text-white" />
+          <div className="max-w-xl mx-auto text-center bg-white rounded-2xl p-6 sm:p-10 border border-slate-200/80 shadow-sm animate-fade-in">
+              <div className="w-14 h-14 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                <CheckCircle2 className="w-7 h-7 text-emerald-600" />
               </div>
-              <h2 className="text-4xl font-black text-gray-900 mb-4 tracking-tight relative z-10">
-                Archival Ready!
+              <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 mb-2">
+                PDF/A Ready
               </h2>
-              <p className="text-gray-500 text-lg mb-10 font-medium relative z-10">
-                Your document has been converted to {selectedLevel.label} standards for permanent archiving.
+              <p className="text-slate-500 text-sm mb-8">
+                Your document has been converted to {selectedLevel.label} archival standards.
               </p>
 
-              <div className="flex flex-col sm:flex-row justify-center gap-5 relative z-10">
+              <div className="flex flex-col sm:flex-row justify-center gap-3">
                 <button
+                  type="button"
                   onClick={handleDownload}
-                  className="btn btn-primary bg-blue-600 hover:bg-blue-700 px-10 py-5 flex items-center justify-center gap-3 text-lg font-black uppercase tracking-widest shadow-xl shadow-blue-500/10 active:scale-95 transition-all"
+                  className="bg-slate-900 hover:bg-slate-800 px-6 py-3 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold text-white transition-colors"
                 >
-                  <Download className="w-6 h-6" />
-                  Download
+                  <Download className="w-4 h-4" />
+                  Download PDF/A
                 </button>
                 <button
+                  type="button"
                   onClick={handleReset}
-                  className="btn btn-secondary px-10 py-5 border-gray-100 hover:bg-gray-50 text-gray-600 font-black text-xs uppercase tracking-widest active:scale-95 transition-all"
+                  className="bg-white hover:bg-slate-50 border border-slate-200 px-6 py-3 rounded-xl text-slate-700 font-semibold text-sm transition-colors"
                 >
-                  Convert New
+                  Convert Another
                 </button>
               </div>
           </div>

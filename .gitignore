@@ -46,6 +46,7 @@ build.log
 build_*.txt
 dev.log
 *.tmp
+.pdfnow-tools-state.json
 
 # database (local only)
 prisma/dev.db

@@ -52,6 +52,7 @@ const EditPDFPage: React.FC = () => {
   const [zoom, setZoom] = useState(100);
   const [editMode, setEditMode] = useState<'annotate' | 'edit'>('annotate');
   const [thumbnails, setThumbnails] = useState<string[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
   
@@ -192,6 +193,7 @@ const EditPDFPage: React.FC = () => {
     if (!file || edits.length === 0) return;
     
     setProcessing(true);
+    setErrorMessage(null);
     
     try {
       const processor = PDFProcessor.getInstance();
@@ -210,9 +212,9 @@ const EditPDFPage: React.FC = () => {
       };
       
       setProcessedFile(result);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error editing PDF:', error);
-      alert('Failed to edit PDF. The PDF might be protected.'); 
+      setErrorMessage(error?.message || 'Failed to edit PDF. The PDF may be encrypted.');
     } finally {
       setProcessing(false);
     }
@@ -235,6 +237,7 @@ const EditPDFPage: React.FC = () => {
     setProcessedFile(null);
     setEdits([]);
     setThumbnails([]);
+    setErrorMessage(null);
   };
 
   const scrollToPage = (index: number) => {
@@ -266,90 +269,69 @@ const EditPDFPage: React.FC = () => {
             ) : (
               <>
                 {/* Top Toolbar */}
-                <div className="h-16 bg-white border-b border-gray-100 px-6 flex items-center justify-between z-20">
-                  <div className="flex items-center gap-6">
-                    <div className="flex bg-gray-100 p-1 rounded-xl">
+                <div className="px-4 sm:px-6 py-3 bg-white border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 z-20">
+                  <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+                    <div className="flex bg-slate-100 p-1 rounded-xl">
                       <button 
+                        type="button"
                         onClick={() => setEditMode('annotate')}
-                        className={`px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${editMode === 'annotate' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${editMode === 'annotate' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
                       >
                         Annotate
                       </button>
                       <button 
+                        type="button"
                         onClick={() => setEditMode('edit')}
-                        className={`px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${editMode === 'edit' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${editMode === 'edit' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
                       >
                         Edit
                       </button>
                     </div>
-                    <div className="h-6 w-px bg-gray-100" />
-                    <div className="flex gap-2">
-                       <button className="w-10 h-10 flex items-center justify-center rounded-xl text-gray-400 hover:bg-gray-50 hover:text-gray-600 transition-all">
-                          <Hand className="w-5 h-5" />
+                    <div className="hidden sm:block h-5 w-px bg-slate-200" />
+                    <div className="flex gap-1.5">
+                       <button type="button" onClick={addTextEdit} title="Add Text" className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-50 border border-slate-200/80 text-slate-700 hover:bg-white hover:border-slate-300 transition-colors">
+                          <Type className="w-4 h-4" />
                        </button>
-                       <button className="w-10 h-10 flex items-center justify-center rounded-xl text-gray-400 hover:bg-gray-50 hover:text-gray-600 transition-all">
-                          <MousePointer2 className="w-5 h-5" />
-                       </button>
-                       <div className="w-px h-6 bg-gray-100 mx-1 self-center" />
-                       <motion.button 
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                          onClick={addTextEdit}
-                          className="w-10 h-10 flex items-center justify-center rounded-xl bg-gray-50 border border-gray-100 text-gray-600 hover:bg-white hover:border-blue-200 hover:text-blue-600 transition-all"
-                        >
-                          <Type className="w-5 h-5" />
-                       </motion.button>
-                       <motion.label 
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                          className="w-10 h-10 flex items-center justify-center rounded-xl bg-gray-50 border border-gray-100 text-gray-600 hover:bg-white hover:border-blue-200 hover:text-blue-600 transition-all cursor-pointer"
-                        >
-                          <ImageIcon className="w-5 h-5" />
+                       <label title="Add Image" className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-50 border border-slate-200/80 text-slate-700 hover:bg-white hover:border-slate-300 transition-colors cursor-pointer">
+                          <ImageIcon className="w-4 h-4" />
                           <input type="file" className="hidden" accept="image/*" onChange={addImageEdit} />
-                       </motion.label>
-                       <button className="w-10 h-10 flex items-center justify-center rounded-xl text-gray-400 hover:bg-gray-50 hover:text-gray-600 transition-all">
-                          <Pencil className="w-5 h-5" />
+                       </label>
+                       <button type="button" onClick={addMaskEdit} title="Add Whiteout Mask" className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-50 border border-slate-200/80 text-slate-700 hover:bg-white hover:border-slate-300 transition-colors">
+                          <Square className="w-4 h-4" />
                        </button>
-                       <motion.button 
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                          onClick={addMaskEdit}
-                          className="w-10 h-10 flex items-center justify-center rounded-xl bg-gray-50 border border-gray-100 text-gray-600 hover:bg-white hover:border-blue-200 hover:text-blue-600 transition-all"
-                        >
-                          <Square className="w-5 h-5" />
-                       </motion.button>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4">
-                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100">
-                      {file.name.toUpperCase()}
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-xs font-medium text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200/80 truncate max-w-[140px] sm:max-w-[220px]" title={file.name}>
+                      {file.name}
                     </span>
                     <button 
+                      type="button"
                       onClick={handleReset}
-                      className="text-[10px] font-black text-rose-500 hover:bg-rose-50 px-4 py-2 rounded-lg transition-all"
+                      className="text-xs font-medium text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition-colors"
                     >
-                      DISCARD
+                      Discard
                     </button>
                   </div>
                 </div>
 
                 <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
                   {/* Left Sidebar - Thumbnails */}
-                  <div className="hidden lg:flex w-56 xl:w-64 bg-gray-50/50 border-r border-gray-100 flex-col overflow-hidden">
-                    <div className="p-6 border-b border-gray-100 bg-white">
-                      <h3 className="text-xs font-black text-gray-900 uppercase tracking-[0.2em]">Pages</h3>
+                  <div className="hidden lg:flex w-52 xl:w-60 bg-slate-50/70 border-r border-slate-200/80 flex-col overflow-hidden">
+                    <div className="px-4 py-3 border-b border-slate-200/80 bg-white">
+                      <h3 className="text-xs font-semibold text-slate-800">Pages ({totalPages})</h3>
                     </div>
-                    <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
+                    <div className="flex-1 overflow-y-auto p-3.5 space-y-3 custom-scrollbar">
                       {thumbnails.map((url, idx) => (
                         <div 
                           key={idx}
                           onClick={() => scrollToPage(idx)}
-                          className={`group cursor-pointer transition-all ${currentPage === idx + 1 ? 'ring-2 ring-blue-500' : 'hover:ring-2 hover:ring-gray-200'}`}
+                          className={`group cursor-pointer rounded-lg transition-all ${currentPage === idx + 1 ? 'ring-2 ring-slate-900' : 'hover:ring-2 hover:ring-slate-300'}`}
                         >
-                          <div className="bg-white shadow-sm border border-gray-100 rounded-lg overflow-hidden relative aspect-[1/1.4]">
+                          <div className="bg-white shadow-sm border border-slate-200/80 rounded-lg overflow-hidden relative aspect-[1/1.4]">
                             <img src={url} alt={`Page ${idx + 1}`} className="w-full h-full object-cover" />
-                            <div className="absolute top-2 left-2 bg-black/60 text-white text-[9px] font-black px-1.5 py-0.5 rounded">
+                            <div className="absolute top-2 left-2 bg-slate-900/75 text-white text-[10px] font-medium px-1.5 py-0.5 rounded">
                               {idx + 1}
                             </div>
                           </div>
@@ -361,11 +343,11 @@ const EditPDFPage: React.FC = () => {
                   {/* Center - Scrollable Canvas Area */}
                   <div 
                     ref={scrollContainerRef}
-                    className="flex-1 bg-[#f3f4f6]/50 overflow-y-auto p-12 flex flex-col items-center gap-12 custom-scrollbar relative"
+                    className="flex-1 bg-slate-100/70 overflow-auto p-4 sm:p-8 flex flex-col items-center gap-6 custom-scrollbar relative min-h-[380px]"
                   >
                     {Array.from({ length: totalPages }).map((_, idx) => {
                       const dim = pageDimensions[idx] || { width: 612, height: 792 };
-                      const baseWidth = 600;
+                      const baseWidth = 560;
                       const scale = baseWidth / dim.width;
                       const displayWidth = baseWidth * (zoom / 100);
                       const displayHeight = (dim.height * scale) * (zoom / 100);
@@ -374,14 +356,13 @@ const EditPDFPage: React.FC = () => {
                         <div 
                           id={`pdf-page-${idx}`}
                           key={idx}
-                          className="relative bg-white shadow-2xl transition-all duration-300"
+                          className="relative bg-white shadow-md border border-slate-200/60 transition-all duration-200 shrink-0"
                           style={{ 
                             width: `${displayWidth}px`, 
                             height: `${displayHeight}px`,
                             minHeight: `${displayHeight}px`
                           }}
                         >
-                          {/* Actual PDF Page Rendering */}
                           <PDFPage 
                             pdfDoc={pdfDoc} 
                             pageNumber={idx + 1} 
@@ -389,7 +370,6 @@ const EditPDFPage: React.FC = () => {
                             className="w-full h-full"
                           />
 
-                          {/* Annotations for this page */}
                           <AnimatePresence>
                             {edits.filter(e => e.pageIndex === idx).map((edit) => (
                               <motion.div 
@@ -403,9 +383,6 @@ const EditPDFPage: React.FC = () => {
                                   const displayX = info.point.x - rect.left;
                                   const displayY = info.point.y - rect.top;
                                   
-                                  // Convert display pixels back to PDF points
-                                  // displayWidth = dim.width * displayScale
-                                  // So x = (displayX / displayWidth) * dim.width
                                   const newX = (displayX / displayWidth) * dim.width;
                                   const newY = dim.height - ((displayY + (edit.height ? (edit.height * (displayHeight/dim.height)) : 20)) / displayHeight) * dim.height;
                                   
@@ -418,7 +395,7 @@ const EditPDFPage: React.FC = () => {
                                 animate={{ opacity: 1, scale: 1 }}
                                 exit={{ opacity: 0, scale: 0.8 }}
                                 key={edit.id}
-                                className={`absolute border-2 border-dashed border-blue-500/50 p-2 select-none cursor-move group z-20 ${editMode === 'edit' || edit.type === 'rect' ? 'bg-white shadow-lg' : ''}`}
+                                className={`absolute border-2 border-dashed border-blue-500/60 p-2 select-none cursor-move group z-20 ${editMode === 'edit' || edit.type === 'rect' ? 'bg-white shadow-lg' : ''}`}
                                 style={{
                                   left: `${(edit.x / dim.width) * 100}%`,
                                   top: `${((dim.height - edit.y - (edit.height || 20)) / dim.height) * 100}%`,
@@ -443,33 +420,37 @@ const EditPDFPage: React.FC = () => {
                     })}
 
                     {/* Bottom Floating Navigation Toolbar */}
-                    <div className="sticky bottom-6 left-1/2 -translate-x-1/2 bg-gray-900/90 backdrop-blur-xl text-white px-6 py-3 rounded-2xl flex items-center gap-8 shadow-2xl z-30 transition-all hover:scale-105">
-                       <div className="flex items-center gap-4">
+                    <div className="sticky bottom-3 self-center bg-slate-900/90 backdrop-blur-md text-white px-4 py-2 rounded-xl flex items-center gap-4 shadow-lg z-30">
+                       <div className="flex items-center gap-2">
                           <button 
+                            type="button"
                             onClick={() => scrollToPage(Math.max(0, currentPage - 2))}
-                            className="p-1 hover:text-blue-400 transition-colors"
+                            aria-label="Previous page"
+                            className="p-1 hover:text-slate-300 transition-colors"
                           >
-                            <ChevronLeft className="w-5 h-5" />
+                            <ChevronLeft className="w-4 h-4" />
                           </button>
-                          <span className="text-[10px] font-black uppercase tracking-widest min-w-[80px] text-center">
+                          <span className="text-xs font-medium min-w-[52px] text-center tabular-nums">
                             {currentPage} / {totalPages}
                           </span>
                           <button 
+                            type="button"
                             onClick={() => scrollToPage(Math.min(totalPages - 1, currentPage))}
-                            className="p-1 hover:text-blue-400 transition-colors"
+                            aria-label="Next page"
+                            className="p-1 hover:text-slate-300 transition-colors"
                           >
-                            <ChevronRight className="w-5 h-5" />
+                            <ChevronRight className="w-4 h-4" />
                           </button>
                        </div>
-                       <div className="h-4 w-px bg-white/10" />
-                       <div className="flex items-center gap-4">
-                          <button onClick={() => setZoom(Math.max(50, zoom - 10))} className="p-1 hover:text-blue-400">
+                       <div className="h-4 w-px bg-white/15" />
+                       <div className="flex items-center gap-2">
+                          <button type="button" onClick={() => setZoom(Math.max(50, zoom - 10))} aria-label="Zoom out" className="p-1 hover:text-slate-300">
                              <ZoomOut className="w-4 h-4" />
                           </button>
-                          <span className="text-[10px] font-black uppercase tracking-widest min-w-[40px] text-center">
+                          <span className="text-xs font-medium min-w-[40px] text-center tabular-nums">
                             {zoom}%
                           </span>
-                          <button onClick={() => setZoom(Math.min(200, zoom + 10))} className="p-1 hover:text-blue-400">
+                          <button type="button" onClick={() => setZoom(Math.min(200, zoom + 10))} aria-label="Zoom in" className="p-1 hover:text-slate-300">
                              <ZoomIn className="w-4 h-4" />
                           </button>
                        </div>
@@ -477,18 +458,18 @@ const EditPDFPage: React.FC = () => {
                   </div>
 
                   {/* Right Sidebar - Layers & Configuration */}
-                  <div className="w-full lg:w-80 bg-white border-t lg:border-t-0 lg:border-l border-gray-100 flex flex-col overflow-hidden">
-                    <div className="p-6 border-b border-gray-100">
-                      <h3 className="text-xs font-black text-gray-900 uppercase tracking-[0.2em]">Layers</h3>
+                  <div className="w-full lg:w-72 xl:w-80 bg-white border-t lg:border-t-0 lg:border-l border-slate-200/80 flex flex-col overflow-hidden">
+                    <div className="px-5 py-3.5 border-b border-slate-200/80">
+                      <h3 className="text-xs font-semibold text-slate-800">Layers ({edits.length})</h3>
                     </div>
-                    <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
+                    <div className="flex-1 overflow-y-auto p-5 space-y-3 custom-scrollbar">
                       {edits.length === 0 ? (
-                        <div className="text-center py-12 flex flex-col items-center justify-center gap-6">
-                           <div className="w-16 h-16 bg-gray-50 border border-dashed border-gray-200 rounded-full flex items-center justify-center">
-                              <Plus className="w-6 h-6 text-gray-300" />
+                        <div className="text-center py-10 flex flex-col items-center justify-center gap-3">
+                           <div className="w-12 h-12 bg-slate-50 border border-dashed border-slate-200 rounded-full flex items-center justify-center">
+                              <Plus className="w-5 h-5 text-slate-400" />
                            </div>
-                           <p className="text-[10px] text-gray-400 font-black uppercase tracking-[0.2em] leading-relaxed">
-                             NO LAYERS ADDED YET
+                           <p className="text-xs text-slate-500">
+                             Add text, images, or masks from the toolbar above.
                            </p>
                         </div>
                       ) : (
@@ -496,18 +477,18 @@ const EditPDFPage: React.FC = () => {
                           {edits.map((edit, index) => (
                             <motion.div 
                               layout
-                              initial={{ opacity: 0, x: 20 }}
+                              initial={{ opacity: 0, x: 12 }}
                               animate={{ opacity: 1, x: 0 }}
-                              exit={{ opacity: 0, scale: 0.95 }}
+                              exit={{ opacity: 0, scale: 0.96 }}
                               key={edit.id}
-                              className={`p-4 rounded-2xl border transition-all group ${currentPage === edit.pageIndex + 1 ? 'border-blue-100 bg-blue-50/10' : 'border-gray-50 bg-white'}`}
+                              className={`p-3.5 rounded-xl border transition-all ${currentPage === edit.pageIndex + 1 ? 'border-slate-300 bg-slate-50/70' : 'border-slate-200/80 bg-white'}`}
                             >
-                              <div className="flex items-center justify-between mb-4">
+                              <div className="flex items-center justify-between mb-2.5">
                                 <div className="flex items-center gap-2">
-                                  <span className="text-[9px] font-black bg-gray-100 text-gray-400 w-5 h-5 flex items-center justify-center rounded-lg">{index + 1}</span>
-                                  <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{edit.type.toUpperCase()} - Page {edit.pageIndex + 1}</span>
+                                  <span className="text-[10px] font-semibold bg-slate-100 text-slate-600 w-5 h-5 flex items-center justify-center rounded-md">{index + 1}</span>
+                                  <span className="text-xs font-medium text-slate-700 capitalize">{edit.type} · Page {edit.pageIndex + 1}</span>
                                 </div>
-                                <button onClick={() => removeEdit(edit.id)} className="text-gray-300 hover:text-rose-500 transition-colors">
+                                <button type="button" onClick={() => removeEdit(edit.id)} className="text-slate-400 hover:text-rose-600 transition-colors">
                                   <Trash2 size={14} />
                                 </button>
                               </div>
@@ -517,26 +498,32 @@ const EditPDFPage: React.FC = () => {
                                   type="text"
                                   value={edit.content}
                                   onChange={(e) => updateEdit(edit.id, { content: e.target.value })}
-                                  className="w-full bg-gray-50 border-none rounded-xl px-4 py-2.5 text-xs font-bold text-gray-900 outline-none focus:ring-2 focus:ring-blue-500/10"
+                                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none focus:border-slate-900"
                                 />
                               )}
                               
-                              <p className="mt-3 text-[8px] text-gray-400 font-medium uppercase tracking-widest italic">
-                                Drag box on page to reposition
+                              <p className="mt-2 text-[11px] text-slate-400">
+                                Drag on the page to reposition
                               </p>
                             </motion.div>
                           ))}
                         </AnimatePresence>
                       )}
+                      {errorMessage && (
+                        <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-3">
+                          {errorMessage}
+                        </p>
+                      )}
                     </div>
-                    <div className="p-6 border-t border-gray-100 bg-gray-50/50">
+                    <div className="p-5 border-t border-slate-100 bg-slate-50/50">
                        <button 
+                        type="button"
                         onClick={handleProcess}
                         disabled={processing || edits.length === 0}
-                        className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-200 py-4 rounded-2xl text-[12px] font-black uppercase tracking-[0.2em] text-white shadow-xl shadow-blue-500/20 active:scale-95 transition-all flex items-center justify-center gap-3"
+                        className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 py-3 px-4 rounded-xl text-sm font-semibold text-white transition-colors flex items-center justify-center gap-2"
                        >
                          {processing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
-                         Finish Editing
+                         Apply Edits
                        </button>
                     </div>
                   </div>
@@ -545,33 +532,33 @@ const EditPDFPage: React.FC = () => {
             )}
           </div>
         ) : (
-          <div className="max-w-5xl mx-auto space-y-12 animate-fade-in text-center">
-            <div className="max-w-3xl mx-auto bg-white rounded-[4rem] shadow-[0_30px_80px_rgba(0,0,0,0.06)] p-16 border border-gray-50 relative overflow-hidden">
-               <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-96 bg-emerald-500/5 rounded-full blur-[100px] pointer-events-none" />
-
-              <div className="w-28 h-28 bg-[#10b981] rounded-[2.5rem] flex items-center justify-center mx-auto mb-10 shadow-2xl shadow-emerald-500/30 relative z-10 transition-transform hover:scale-110 duration-500">
-                <CheckCircle2 size={56} className="text-white" />
+          <div className="max-w-xl mx-auto animate-fade-in text-center">
+            <div className="bg-white rounded-2xl shadow-sm p-6 sm:p-10 border border-slate-200/80">
+              <div className="w-14 h-14 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                <CheckCircle2 size={28} className="text-emerald-600" />
               </div>
-              <h2 className="text-4xl font-black text-gray-900 mb-6 tracking-tight relative z-10 uppercase">
-                PDF Refined!
+              <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 mb-2">
+                PDF Edited
               </h2>
-              <p className="text-gray-500 text-lg mb-14 font-medium relative z-10 leading-relaxed px-10">
-                Your document has been mastrerfully customized and is now ready for world.
+              <p className="text-slate-500 text-sm mb-8">
+                Your edits have been saved into the PDF document.
               </p>
 
-              <div className="flex flex-col sm:flex-row justify-center gap-6 relative z-10">
+              <div className="flex flex-col sm:flex-row justify-center gap-3">
                 <button
+                  type="button"
                   onClick={handleDownload}
-                  className="bg-[#10b981] hover:bg-emerald-600 px-14 py-6 rounded-[1.8rem] flex items-center justify-center gap-4 text-[14px] font-black uppercase tracking-[0.2em] text-white shadow-2xl shadow-emerald-500/20 active:scale-95 transition-all"
+                  className="bg-slate-900 hover:bg-slate-800 px-6 py-3 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold text-white transition-colors"
                 >
-                  <Download size={24} />
-                  DOWNLOAD
+                  <Download size={18} />
+                  Download Edited PDF
                 </button>
                 <button
+                  type="button"
                   onClick={handleReset}
-                  className="bg-gray-900 hover:bg-black px-14 py-6 rounded-[1.8rem] text-[14px] font-black uppercase tracking-[0.2em] text-white shadow-2xl shadow-black/10 active:scale-95 transition-all"
+                  className="bg-white hover:bg-slate-50 border border-slate-200 px-6 py-3 rounded-xl text-sm font-semibold text-slate-700 transition-colors"
                 >
-                  EDIT NEW
+                  Edit Another File
                 </button>
               </div>
             </div>

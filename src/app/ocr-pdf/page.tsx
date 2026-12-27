@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { PDFFile } from '@/types';
 import FileUpload from '@/components/FileUpload';
-import { Download, Search, ArrowRight, RefreshCw, CheckCircle2, FileText, Copy, ClipboardCheck } from 'lucide-react';
+import { Download, Search, ArrowRight, RefreshCw, CheckCircle2, FileText, Copy, ClipboardCheck, AlertCircle } from 'lucide-react';
 import PDFProcessor from '@/lib/pdf-processor';
 import ToolPageLayout from '@/components/ToolPageLayout';
 import { TOOLS } from '@/lib/tools';
@@ -15,6 +15,7 @@ const OCRPDFPage: React.FC = () => {
   const [ocrResult, setOcrResult] = useState<{ text: string; pages: string[] } | null>(null);
   const [progress, setProgress] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const toolInfo = TOOLS.find(t => t.id === 'ocr-pdf')!;
 
@@ -31,6 +32,7 @@ const OCRPDFPage: React.FC = () => {
     };
     
     setFile(pdfFile);
+    setErrorMessage(null);
   };
 
   const handleOCR = async () => {
@@ -38,6 +40,7 @@ const OCRPDFPage: React.FC = () => {
     
     setProcessing(true);
     setProgress(0);
+    setErrorMessage(null);
     
     try {
       const processor = PDFProcessor.getInstance();
@@ -46,9 +49,9 @@ const OCRPDFPage: React.FC = () => {
       });
       
       setOcrResult(result);
-    } catch (error) {
+    } catch (error: any) {
       console.error('OCR Error:', error);
-      alert('Failed to perform OCR. The file might be protected or incompatible.'); 
+      setErrorMessage(error?.message || 'Failed to perform OCR. The file might be protected or incompatible.');
     } finally {
       setProcessing(false);
     }
@@ -78,6 +81,7 @@ const OCRPDFPage: React.FC = () => {
     setFile(null);
     setOcrResult(null);
     setProgress(0);
+    setErrorMessage(null);
   };
 
   return (
@@ -87,63 +91,74 @@ const OCRPDFPage: React.FC = () => {
       toolId={toolInfo.id}
     >
         {!ocrResult ? (
-          <div className="max-w-3xl mx-auto">
+          <div className="max-w-2xl mx-auto">
             {!file ? (
-              <FileUpload
-                multiple={false}
-                onFilesSelected={handleFilesSelected}
-              />
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-8">
+                <FileUpload
+                  multiple={false}
+                  onFilesSelected={handleFilesSelected}
+                />
+              </div>
             ) : (
-              <div className="bg-white/50 rounded-3xl p-8 md:p-10 border border-white/50 shadow-sm">
-                <div className="flex flex-col md:flex-row items-center justify-between mb-10 pb-10 border-b border-gray-100/50 gap-6">
-                  <div className="flex items-center gap-5">
-                    <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/20 text-white">
-                      <Search className="w-8 h-8" />
+              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 pb-6 border-b border-slate-100 gap-4">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-11 h-11 bg-blue-50 border border-blue-100 rounded-xl flex items-center justify-center text-blue-600 shrink-0">
+                      <Search className="w-5 h-5" />
                     </div>
-                    <div>
-                      <h3 className="font-black text-gray-900 text-xl tracking-tight">{file.name}</h3>
-                      <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px]">Ready for recognition • {(file.size / 1024).toFixed(1)} KB</p>
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-slate-900 text-sm sm:text-base truncate" title={file.name}>{file.name}</h3>
+                      <p className="text-slate-500 text-xs mt-0.5">{(file.size / 1024).toFixed(1)} KB · Ready for OCR</p>
                     </div>
                   </div>
                   <button 
+                    type="button"
                     onClick={handleReset}
-                    className="px-6 py-2.5 rounded-xl bg-rose-50 text-rose-500 font-black text-[11px] uppercase tracking-widest hover:bg-rose-100 transition-all active:scale-95"
+                    className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-rose-600 font-medium text-xs hover:bg-rose-50 transition-colors shrink-0 self-start sm:self-auto"
                   >
                     Remove File
                   </button>
                 </div>
 
                 {processing && (
-                  <div className="mb-10">
-                    <div className="flex justify-between text-[11px] font-black uppercase tracking-[0.2em] text-gray-400 mb-4">
-                      <span>Analyzing text artifacts...</span>
-                      <span>{progress}%</span>
+                  <div className="mb-6">
+                    <div className="flex justify-between text-xs font-medium text-slate-600 mb-2">
+                      <span>Recognizing text from pages...</span>
+                      <span className="tabular-nums">{progress}%</span>
                     </div>
-                    <div className="w-full bg-gray-100/50 rounded-full h-4 overflow-hidden p-1">
+                    <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
                       <motion.div 
                         initial={{ width: 0 }}
                         animate={{ width: `${progress}%` }}
-                        className="bg-gradient-to-r from-blue-600 to-indigo-600 h-full rounded-full shadow-sm" 
+                        className="bg-slate-900 h-full rounded-full" 
                       />
                     </div>
                   </div>
                 )}
 
+                {errorMessage && (
+                  <div className="mb-5 flex items-start gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <span>{errorMessage}</span>
+                  </div>
+                )}
+
                 <div className="flex justify-center">
                   <button
+                    type="button"
                     onClick={handleOCR}
                     disabled={processing}
-                    className="btn btn-primary bg-blue-600 hover:bg-blue-700 px-12 py-5 text-lg flex items-center gap-4 disabled:opacity-50 shadow-[0_20px_40px_-10px_rgba(37,99,235,0.3)] group"
+                    className="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 px-6 py-3 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 transition-colors"
                   >
                     {processing ? (
                       <>
-                        <RefreshCw className="w-6 h-6 animate-spin" />
+                        <RefreshCw className="w-4 h-4 animate-spin" />
                         Recognizing Text...
                       </>
                     ) : (
                       <>
                         Start OCR Recognition
-                        <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
+                        <ArrowRight className="w-4 h-4" />
                       </>
                     )}
                   </button>
@@ -152,30 +167,32 @@ const OCRPDFPage: React.FC = () => {
             )}
           </div>
         ) : (
-          <div className="max-w-5xl mx-auto space-y-10 animate-fade-in">
+          <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">
             {/* Success Card */}
-            <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-[2.5rem] shadow-2xl p-8 md:p-12 text-white flex flex-col md:flex-row items-center justify-between gap-10">
-              <div className="flex items-center gap-6">
-                <div className="w-20 h-20 bg-white/20 backdrop-blur-xl rounded-3xl flex items-center justify-center flex-shrink-0 shadow-inner">
-                  <CheckCircle2 className="w-10 h-10 text-white" />
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+              <div className="flex items-center gap-4 text-center md:text-left">
+                <div className="w-12 h-12 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-6 h-6 text-emerald-600" />
                 </div>
                 <div>
-                  <h2 className="text-3xl font-black tracking-tight mb-2">OCR Successful!</h2>
-                  <p className="text-blue-100 font-medium">We&apos;ve successfully extracted text from {ocrResult.pages.length} pages.</p>
+                  <h2 className="text-lg sm:text-xl font-semibold text-slate-900">OCR Complete</h2>
+                  <p className="text-slate-500 text-sm">Extracted text from {ocrResult.pages.length} pages.</p>
                 </div>
               </div>
               
-              <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
+              <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
                 <button
+                  type="button"
                   onClick={handleDownloadText}
-                  className="btn bg-white text-blue-600 hover:bg-gray-50 px-8 py-4 text-sm font-black uppercase tracking-widest shadow-xl flex items-center justify-center gap-3"
+                  className="bg-slate-900 hover:bg-slate-800 px-5 py-2.5 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 transition-colors"
                 >
-                  <Download size={18} />
+                  <Download size={16} />
                   Download .txt
                 </button>
                 <button
+                  type="button"
                   onClick={handleReset}
-                  className="btn bg-blue-500/30 text-white hover:bg-blue-500/50 border border-white/20 px-8 py-4 text-sm font-black uppercase tracking-widest flex items-center justify-center"
+                  className="bg-white hover:bg-slate-50 border border-slate-200 px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 flex items-center justify-center transition-colors"
                 >
                   New Document
                 </button>
@@ -183,22 +200,23 @@ const OCRPDFPage: React.FC = () => {
             </div>
 
             {/* Results Display */}
-            <div className="bg-white rounded-[2.5rem] shadow-xl border border-gray-100 overflow-hidden relative">
-              <div className="bg-gray-50/50 px-10 py-6 border-b border-gray-100/50 flex items-center justify-between">
-                <span className="text-gray-900 font-black flex items-center gap-3 text-xs uppercase tracking-[0.2em]">
-                  <FileText size={18} className="text-blue-600" />
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+              <div className="bg-slate-50/70 px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between gap-3">
+                <span className="text-slate-800 font-semibold flex items-center gap-2 text-xs">
+                  <FileText size={16} className="text-blue-600" />
                   Recognized Content
                 </span>
                 <button
+                  type="button"
                   onClick={handleCopy}
-                  className={`flex items-center gap-2 text-[10px] font-black uppercase tracking-widest transition-all px-5 py-2.5 rounded-xl ${copied ? 'bg-green-50 text-green-600' : 'bg-white text-gray-400 hover:text-blue-600 hover:shadow-sm shadow-inner'}`}
+                  className={`flex items-center gap-1.5 text-xs font-medium transition-colors px-3 py-1.5 rounded-lg border ${copied ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}`}
                 >
-                  {copied ? <ClipboardCheck size={16} /> : <Copy size={16} />}
-                  {copied ? 'Content Copied' : 'Copy All Text'}
+                  {copied ? <ClipboardCheck size={14} /> : <Copy size={14} />}
+                  {copied ? 'Copied' : 'Copy All Text'}
                 </button>
               </div>
-              <div className="p-10">
-                <div className="bg-gray-50/30 rounded-3xl p-8 min-h-[500px] max-h-[800px] overflow-y-auto font-mono text-sm text-gray-700 leading-[1.8] whitespace-pre-wrap selection:bg-blue-600 selection:text-white border border-gray-100/50">
+              <div className="p-4 sm:p-6">
+                <div className="bg-slate-50 rounded-xl p-4 sm:p-6 min-h-[360px] max-h-[650px] overflow-y-auto font-mono text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-wrap border border-slate-200/70">
                   {ocrResult.text || "No text was detected in the document."}
                 </div>
               </div>

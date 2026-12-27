@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { PDFFile, ProcessedPDFFile } from '@/types';
 import FileUpload from '@/components/FileUpload';
-import { Download, ArrowRight, RefreshCw, CheckCircle2, FileText } from 'lucide-react';
+import { Download, ArrowRight, RefreshCw, CheckCircle2, FileText, AlertCircle } from 'lucide-react';
 import PDFProcessor from '@/lib/pdf-processor';
 import ToolPageLayout from '@/components/ToolPageLayout';
 import { TOOLS } from '@/lib/tools';
@@ -12,18 +12,21 @@ const WordToPDFPage: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
   const [processing, setProcessing] = useState(false);
   const [processedFile, setProcessedFile] = useState<ProcessedPDFFile | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   
   const toolInfo = TOOLS.find(t => t.id === 'word-to-pdf')!;
 
   const handleFilesSelected = (newFiles: File[]) => {
     if (newFiles.length === 0) return;
     setFile(newFiles[0]);
+    setErrorMessage(null);
   };
 
   const handleProcess = async () => {
     if (!file) return;
     
     setProcessing(true);
+    setErrorMessage(null);
     
     try {
       const processor = PDFProcessor.getInstance();
@@ -42,10 +45,8 @@ const WordToPDFPage: React.FC = () => {
       setProcessedFile(result);
     } catch (error) {
       console.error('Error converting Word to PDF:', error);
-      
-      // Show the actual error message if available
-      const errorMessage = error instanceof Error ? error.message : 'Failed to convert Word document. Ensure it is a valid .docx file.';
-      alert(errorMessage);
+      const msg = error instanceof Error ? error.message : 'Failed to convert Word document. Ensure it is a valid .docx file.';
+      setErrorMessage(msg);
     } finally {
       setProcessing(false);
     }
@@ -66,6 +67,7 @@ const WordToPDFPage: React.FC = () => {
   const handleReset = () => {
     setFile(null);
     setProcessedFile(null);
+    setErrorMessage(null);
   };
 
   return (
@@ -75,50 +77,61 @@ const WordToPDFPage: React.FC = () => {
       toolId={toolInfo.id}
     >
         {!processedFile ? (
-          <div className="max-w-3xl mx-auto">
+          <div className="max-w-2xl mx-auto">
             {!file ? (
-              <FileUpload
-                multiple={false}
-                accept=".docx"
-                onFilesSelected={handleFilesSelected}
-                buttonText="Select Word"
-                fileTypeLabel="DOCX"
-              />
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-8">
+                <FileUpload
+                  multiple={false}
+                  accept=".docx"
+                  onFilesSelected={handleFilesSelected}
+                  buttonText="Select Word"
+                  fileTypeLabel="DOCX"
+                />
+              </div>
             ) : (
-              <div className="bg-white/50 rounded-3xl p-8 md:p-10 border border-white/50 shadow-sm">
-                <div className="flex flex-col md:flex-row items-center justify-between mb-10 pb-10 border-b border-gray-100/50 gap-6">
-                  <div className="flex items-center gap-5">
-                    <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/20 text-white">
-                      <FileText className="w-8 h-8" />
+              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 pb-6 border-b border-slate-100 gap-4">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-11 h-11 bg-blue-50 border border-blue-100 rounded-xl flex items-center justify-center text-blue-600 shrink-0">
+                      <FileText className="w-5 h-5" />
                     </div>
-                    <div>
-                      <h3 className="font-black text-gray-900 text-xl tracking-tight">{file.name}</h3>
-                      <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px]">Word Document • {(file.size / 1024).toFixed(1)} KB</p>
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-slate-900 text-sm sm:text-base truncate" title={file.name}>{file.name}</h3>
+                      <p className="text-slate-500 text-xs mt-0.5">Word Document · {(file.size / 1024).toFixed(1)} KB</p>
                     </div>
                   </div>
                   <button 
+                    type="button"
                     onClick={handleReset}
-                    className="px-6 py-2.5 rounded-xl bg-rose-50 text-rose-500 font-black text-[11px] uppercase tracking-widest hover:bg-rose-100 transition-all active:scale-95"
+                    className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-rose-600 font-medium text-xs hover:bg-rose-50 transition-colors shrink-0 self-start sm:self-auto"
                   >
                     Remove File
                   </button>
                 </div>
 
+                {errorMessage && (
+                  <div className="mb-5 flex items-start gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <span>{errorMessage}</span>
+                  </div>
+                )}
+
                 <div className="flex justify-center">
                   <button
+                    type="button"
                     onClick={handleProcess}
                     disabled={processing}
-                    className="btn btn-primary bg-blue-600 hover:bg-blue-700 px-12 py-5 text-lg flex items-center gap-4 disabled:opacity-50 shadow-[0_20px_40px_-10px_rgba(37,99,235,0.3)] group transition-all active:scale-95"
+                    className="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 px-6 py-3 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 transition-colors"
                   >
                     {processing ? (
                       <>
-                        <RefreshCw className="w-6 h-6 animate-spin" />
-                        Converting Word to PDF...
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        Converting to PDF...
                       </>
                     ) : (
                       <>
-                        Start Conversion
-                        <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
+                        Convert to PDF
+                        <ArrowRight className="w-4 h-4" />
                       </>
                     )}
                   </button>
@@ -127,32 +140,32 @@ const WordToPDFPage: React.FC = () => {
             )}
           </div>
         ) : (
-          <div className="max-w-2xl mx-auto text-center bg-white/50 rounded-[3rem] p-12 border border-white/50 shadow-sm animate-fade-in relative overflow-hidden">
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 bg-emerald-500/10 rounded-full blur-[80px] pointer-events-none" />
-              
-              <div className="w-24 h-24 bg-emerald-600 rounded-[2rem] flex items-center justify-center mx-auto mb-8 shadow-lg shadow-emerald-500/20 relative z-10">
-                <CheckCircle2 className="w-12 h-12 text-white" />
+          <div className="max-w-xl mx-auto text-center bg-white rounded-2xl p-6 sm:p-10 border border-slate-200/80 shadow-sm animate-fade-in">
+              <div className="w-14 h-14 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                <CheckCircle2 className="w-7 h-7 text-emerald-600" />
               </div>
-              <h2 className="text-4xl font-black text-gray-900 mb-4 tracking-tight relative z-10">
-                Conversion Complete!
+              <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 mb-2">
+                Word Converted to PDF
               </h2>
-              <p className="text-gray-500 text-lg mb-10 font-medium relative z-10">
-                Your Word document has been converted to a high-quality PDF.
+              <p className="text-slate-500 text-sm mb-8">
+                Your Word document has been converted to a PDF.
               </p>
 
-              <div className="flex flex-col sm:flex-row justify-center gap-5 relative z-10">
+              <div className="flex flex-col sm:flex-row justify-center gap-3">
                 <button
+                  type="button"
                   onClick={handleDownload}
-                  className="btn btn-primary bg-emerald-600 hover:bg-emerald-700 px-10 py-5 flex items-center justify-center gap-3 text-lg font-black uppercase tracking-widest shadow-xl shadow-emerald-500/10 active:scale-95 transition-all"
+                  className="bg-slate-900 hover:bg-slate-800 px-6 py-3 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold text-white transition-colors"
                 >
-                  <Download className="w-6 h-6" />
-                  Download
+                  <Download className="w-4 h-4" />
+                  Download PDF
                 </button>
                 <button
+                  type="button"
                   onClick={handleReset}
-                  className="btn btn-secondary px-10 py-5 border-gray-100 hover:bg-gray-50 text-gray-600 font-black text-xs uppercase tracking-widest active:scale-95 transition-all"
+                  className="bg-white hover:bg-slate-50 border border-slate-200 px-6 py-3 rounded-xl text-slate-700 font-semibold text-sm transition-colors"
                 >
-                  New Document
+                  Convert Another
                 </button>
               </div>
           </div>

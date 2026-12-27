@@ -33,6 +33,7 @@ const AddPageNumbersPage: React.FC = () => {
   const [position, setPosition] = useState<'top' | 'bottom' | 'topRight' | 'topLeft' | 'bottomRight' | 'bottomLeft'>('bottom');
   const [startPage, setStartPage] = useState(1);
   const [format, setFormat] = useState('Page {n}');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const toolInfo = TOOLS.find((t: any) => t.id === 'add-page-numbers')!;
 
@@ -49,6 +50,7 @@ const AddPageNumbersPage: React.FC = () => {
     };
     
     setFile(pdfFile);
+    setErrorMessage(null);
     await loadAndGenerateThumbnails(selectedFile);
   };
 
@@ -112,6 +114,7 @@ const AddPageNumbersPage: React.FC = () => {
     if (!file) return;
     
     setProcessing(true);
+    setErrorMessage(null);
     
     try {
       const processor = PDFProcessor.getInstance();
@@ -133,9 +136,9 @@ const AddPageNumbersPage: React.FC = () => {
       };
       
       setProcessedFile(result);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error adding page numbers:', error);
-      alert('Failed to add page numbers. The PDF might be protected.'); 
+      setErrorMessage(error?.message || 'Failed to add page numbers. The PDF may be encrypted.');
     } finally {
       setProcessing(false);
     }
@@ -159,6 +162,7 @@ const AddPageNumbersPage: React.FC = () => {
     setPdfDoc(null);
     setThumbnails([]);
     setTotalPages(0);
+    setErrorMessage(null);
   };
 
   const scrollToPage = (index: number) => {
@@ -189,65 +193,62 @@ const AddPageNumbersPage: React.FC = () => {
           <div className={`transition-all duration-500 ${file ? 'opacity-100' : 'max-w-3xl mx-auto'}`}>
             {!file ? (
               <motion.div 
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-white rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-gray-50 overflow-hidden"
+                className="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden p-5 sm:p-8"
               >
-                <div className="p-12">
-                   <FileUpload 
-                    multiple={false}
-                    onFilesSelected={handleFilesSelected}
-                   />
-                </div>
+                <FileUpload 
+                  multiple={false}
+                  onFilesSelected={handleFilesSelected}
+                />
               </motion.div>
             ) : (
               <div className="flex flex-col lg:h-[calc(100vh-190px)] lg:min-h-[540px] lg:max-h-[760px] bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-                {/* Pro Header */}
-                <div className="h-20 border-b border-gray-100 flex items-center justify-between px-8 bg-white/80 backdrop-blur-md z-20">
-                  <div className="flex items-center gap-6">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-200">
-                        <Hash className="w-5 h-5 text-white" />
-                      </div>
-                      <div>
-                        <h2 className="text-sm font-black text-gray-900 uppercase tracking-[0.15em]">Add Numbers</h2>
-                        <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest leading-none mt-1">Professional Suite</p>
-                      </div>
+                {/* Workspace Header */}
+                <div className="px-4 sm:px-6 py-3.5 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 bg-white z-20">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 bg-blue-50 border border-blue-100 rounded-xl flex items-center justify-center shrink-0">
+                      <Hash className="w-4 h-4 text-blue-600" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-semibold text-slate-900 leading-tight">Add Page Numbers</h2>
+                      <p className="text-xs text-slate-500 mt-0.5">Configure position &amp; format</p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4">
-                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100">
-                      {file.name.toUpperCase()}
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-xs font-medium text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200/80 truncate max-w-[160px] sm:max-w-[240px]" title={file.name}>
+                      {file.name}
                     </span>
                     <button 
+                      type="button"
                       onClick={handleReset}
-                      className="text-[10px] font-black text-rose-500 hover:bg-rose-50 px-4 py-2 rounded-lg transition-all"
+                      className="text-xs font-medium text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition-colors"
                     >
-                      DISCARD
+                      Discard
                     </button>
                   </div>
                 </div>
 
                 <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
                   {/* Left Sidebar - Thumbnails */}
-                  <div className="hidden lg:flex w-56 xl:w-64 bg-gray-50/50 border-r border-gray-100 flex-col overflow-hidden">
-                    <div className="p-6 border-b border-gray-100 bg-white">
-                      <div className="flex items-center gap-3">
-                        <Files className="w-4 h-4 text-blue-600" />
-                        <h3 className="text-xs font-black text-gray-900 uppercase tracking-[0.2em]">Pages</h3>
+                  <div className="hidden lg:flex w-52 xl:w-60 bg-slate-50/70 border-r border-slate-200/80 flex-col overflow-hidden">
+                    <div className="px-4 py-3 border-b border-slate-200/80 bg-white">
+                      <div className="flex items-center gap-2">
+                        <Files className="w-4 h-4 text-slate-500" />
+                        <h3 className="text-xs font-semibold text-slate-800">Pages ({totalPages})</h3>
                       </div>
                     </div>
-                    <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
+                    <div className="flex-1 overflow-y-auto p-3.5 space-y-3 custom-scrollbar">
                       {thumbnails.map((url, idx) => (
                         <div 
                           key={idx}
                           onClick={() => scrollToPage(idx)}
-                          className={`group cursor-pointer transition-all ${currentPage === idx + 1 ? 'ring-2 ring-blue-500' : 'hover:ring-2 hover:ring-gray-200'}`}
+                          className={`group cursor-pointer rounded-lg transition-all ${currentPage === idx + 1 ? 'ring-2 ring-slate-900' : 'hover:ring-2 hover:ring-slate-300'}`}
                         >
-                          <div className="bg-white shadow-sm border border-gray-100 rounded-lg overflow-hidden relative aspect-[1/1.4]">
+                          <div className="bg-white shadow-sm border border-slate-200/80 rounded-lg overflow-hidden relative aspect-[1/1.4]">
                             <img src={url} alt={`Page ${idx + 1}`} className="w-full h-full object-cover" />
-                            <div className="absolute top-2 left-2 bg-black/60 text-white text-[9px] font-black px-1.5 py-0.5 rounded">
+                            <div className="absolute top-2 left-2 bg-slate-900/75 text-white text-[10px] font-medium px-1.5 py-0.5 rounded">
                               {idx + 1}
                             </div>
                           </div>
@@ -259,11 +260,11 @@ const AddPageNumbersPage: React.FC = () => {
                   {/* Center - Viewport */}
                   <div 
                     ref={scrollContainerRef}
-                    className="flex-1 bg-[#f3f4f6]/50 overflow-y-auto p-12 flex flex-col items-center gap-12 custom-scrollbar relative"
+                    className="flex-1 bg-slate-100/70 overflow-auto p-4 sm:p-8 flex flex-col items-center gap-6 custom-scrollbar relative min-h-[380px]"
                   >
                     {Array.from({ length: totalPages }).map((_, idx) => {
                       const dim = pageDimensions[idx] || { width: 612, height: 792 };
-                      const baseWidth = 600;
+                      const baseWidth = 560;
                       const scale = baseWidth / dim.width;
                       const displayWidth = baseWidth * (zoom / 100);
                       const displayHeight = (dim.height * scale) * (zoom / 100);
@@ -272,7 +273,7 @@ const AddPageNumbersPage: React.FC = () => {
                         <div 
                           id={`pdf-page-${idx}`}
                           key={idx}
-                          className="relative bg-white shadow-2xl transition-all duration-300"
+                          className="relative bg-white shadow-md border border-slate-200/60 transition-all duration-200 shrink-0"
                           style={{ 
                             width: `${displayWidth}px`, 
                             height: `${displayHeight}px`,
@@ -287,15 +288,15 @@ const AddPageNumbersPage: React.FC = () => {
                           />
 
                           {/* Numerical Position Indicator Overlay */}
-                          <div className={`absolute pointer-events-none transition-all duration-500 z-10 ${
-                            position === 'top' ? 'top-4 left-1/2 -translate-x-1/2' :
-                            position === 'bottom' ? 'bottom-4 left-1/2 -translate-x-1/2' :
-                            position === 'topLeft' ? 'top-4 left-4' :
-                            position === 'topRight' ? 'top-4 right-4' :
-                            position === 'bottomLeft' ? 'bottom-4 left-4' :
-                            'bottom-4 right-4'
+                          <div className={`absolute pointer-events-none transition-all duration-300 z-10 ${
+                            position === 'top' ? 'top-3 left-1/2 -translate-x-1/2' :
+                            position === 'bottom' ? 'bottom-3 left-1/2 -translate-x-1/2' :
+                            position === 'topLeft' ? 'top-3 left-3' :
+                            position === 'topRight' ? 'top-3 right-3' :
+                            position === 'bottomLeft' ? 'bottom-3 left-3' :
+                            'bottom-3 right-3'
                           }`}>
-                            <div className="bg-blue-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-full shadow-xl shadow-blue-500/40 flex items-center gap-2 border-2 border-white animate-bounce-subtle">
+                            <div className="bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1 rounded-full shadow-md flex items-center gap-1.5 border border-white">
                               <Hash className="w-3 h-3" />
                               {format.replace('{n}', (idx + startPage).toString())}
                             </div>
@@ -305,33 +306,37 @@ const AddPageNumbersPage: React.FC = () => {
                     })}
 
                     {/* Bottom Floating Navigation Toolbar */}
-                    <div className="sticky bottom-6 left-1/2 -translate-x-1/2 bg-gray-900/90 backdrop-blur-xl text-white px-6 py-3 rounded-2xl flex items-center gap-8 shadow-2xl z-20 transition-all hover:scale-105">
-                       <div className="flex items-center gap-4">
+                    <div className="sticky bottom-3 self-center bg-slate-900/90 backdrop-blur-md text-white px-4 py-2 rounded-xl flex items-center gap-4 shadow-lg z-20">
+                       <div className="flex items-center gap-2">
                           <button 
+                            type="button"
                             onClick={() => scrollToPage(Math.max(0, currentPage - 2))}
-                            className="p-1 hover:text-blue-400 transition-colors"
+                            aria-label="Previous page"
+                            className="p-1 hover:text-slate-300 transition-colors"
                           >
-                            <ChevronLeft className="w-5 h-5" />
+                            <ChevronLeft className="w-4 h-4" />
                           </button>
-                          <span className="text-[10px] font-black uppercase tracking-widest min-w-[80px] text-center">
+                          <span className="text-xs font-medium min-w-[52px] text-center tabular-nums">
                             {currentPage} / {totalPages}
                           </span>
                           <button 
+                            type="button"
                             onClick={() => scrollToPage(Math.min(totalPages - 1, currentPage))}
-                            className="p-1 hover:text-blue-400 transition-colors"
+                            aria-label="Next page"
+                            className="p-1 hover:text-slate-300 transition-colors"
                           >
-                            <ChevronRight className="w-5 h-5" />
+                            <ChevronRight className="w-4 h-4" />
                           </button>
                        </div>
-                       <div className="h-4 w-px bg-white/10" />
-                       <div className="flex items-center gap-4">
-                          <button onClick={() => setZoom(Math.max(50, zoom - 10))} className="p-1 hover:text-blue-400">
+                       <div className="h-4 w-px bg-white/15" />
+                       <div className="flex items-center gap-2">
+                          <button type="button" onClick={() => setZoom(Math.max(50, zoom - 10))} aria-label="Zoom out" className="p-1 hover:text-slate-300">
                              <ZoomOut className="w-4 h-4" />
                           </button>
-                          <span className="text-[10px] font-black uppercase tracking-widest min-w-[40px] text-center">
+                          <span className="text-xs font-medium min-w-[40px] text-center tabular-nums">
                             {zoom}%
                           </span>
-                          <button onClick={() => setZoom(Math.min(200, zoom + 10))} className="p-1 hover:text-blue-400">
+                          <button type="button" onClick={() => setZoom(Math.min(200, zoom + 10))} aria-label="Zoom in" className="p-1 hover:text-slate-300">
                              <ZoomIn className="w-4 h-4" />
                           </button>
                        </div>
@@ -339,29 +344,30 @@ const AddPageNumbersPage: React.FC = () => {
                   </div>
 
                   {/* Right Sidebar - Settings */}
-                  <div className="w-full lg:w-80 bg-white border-t lg:border-t-0 lg:border-l border-gray-100 flex flex-col overflow-hidden">
-                    <div className="p-6 border-b border-gray-100">
-                      <div className="flex items-center gap-3">
+                  <div className="w-full lg:w-72 xl:w-80 bg-white border-t lg:border-t-0 lg:border-l border-slate-200/80 flex flex-col overflow-hidden">
+                    <div className="px-5 py-3.5 border-b border-slate-200/80">
+                      <div className="flex items-center gap-2">
                         <Settings2 className="w-4 h-4 text-blue-600" />
-                        <h3 className="text-xs font-black text-gray-900 uppercase tracking-[0.2em]">Settings</h3>
+                        <h3 className="text-xs font-semibold text-slate-800">Number Settings</h3>
                       </div>
                     </div>
                     
-                    <div className="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar">
+                    <div className="flex-1 overflow-y-auto p-5 space-y-5 custom-scrollbar">
                       {/* Position */}
-                      <div className="space-y-4">
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                          Placement <div className="h-px flex-1 bg-gray-50" />
+                      <div className="space-y-2.5">
+                        <label className="block text-xs font-medium text-slate-700">
+                          Position
                         </label>
                         <div className="grid grid-cols-3 gap-2">
                           {positions.map((pos) => (
                             <button
+                              type="button"
                               key={pos.id}
                               onClick={() => setPosition(pos.id as any)}
-                              className={`px-2 py-3 rounded-xl border text-[9px] font-black uppercase tracking-widest transition-all ${
+                              className={`px-2 py-2.5 rounded-xl border text-[11px] font-medium transition-colors ${
                                 position === pos.id 
-                                ? 'bg-blue-600 text-white border-blue-600 shadow-xl shadow-blue-500/20 active:scale-95' 
-                                : 'bg-white text-gray-500 border-gray-100 hover:border-blue-200 hover:bg-blue-50/10'
+                                ? 'bg-slate-900 text-white border-slate-900' 
+                                : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
                               }`}
                             >
                               {pos.label}
@@ -371,55 +377,57 @@ const AddPageNumbersPage: React.FC = () => {
                       </div>
 
                       {/* Config */}
-                      <div className="space-y-6 pt-6 border-t border-gray-50">
-                        <div className="space-y-2">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Start Page Number</label>
-                          <div className="relative group">
-                            <input
-                              type="number"
-                              min="1"
-                              value={startPage}
-                              onChange={(e) => setStartPage(parseInt(e.target.value) || 1)}
-                              className="w-full bg-gray-50 border border-transparent rounded-2xl px-5 py-4 text-sm font-bold text-gray-900 outline-none focus:bg-white focus:border-blue-100 focus:ring-4 focus:ring-blue-500/5 transition-all"
-                            />
-                            <Hash className="absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-300 group-focus-within:text-blue-400 transition-colors" />
-                          </div>
+                      <div className="space-y-4 pt-4 border-t border-slate-100">
+                        <div className="space-y-1.5">
+                          <label className="block text-xs font-medium text-slate-700">Start Page Number</label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={startPage}
+                            onChange={(e) => setStartPage(parseInt(e.target.value, 10) || 1)}
+                            className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition-all"
+                          />
                         </div>
 
-                        <div className="space-y-2">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Number Format</label>
+                        <div className="space-y-1.5">
+                          <label className="block text-xs font-medium text-slate-700">Number Format</label>
                           <input
                             type="text"
                             value={format}
                             onChange={(e) => setFormat(e.target.value)}
                             placeholder="e.g. Page {n}"
-                            className="w-full bg-gray-50 border border-transparent rounded-2xl px-5 py-4 text-sm font-bold text-gray-900 outline-none focus:bg-white focus:border-blue-100 focus:ring-4 focus:ring-blue-500/5 transition-all"
+                            className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition-all"
                           />
-                          <p className="text-[9px] text-gray-400 font-medium px-1">Use <span className="text-blue-600 font-bold">{'{n}'}</span> for the auto-incrementing number.</p>
+                          <p className="text-[11px] text-slate-500">Use <span className="text-slate-900 font-semibold">{'{n}'}</span> for the page number.</p>
                         </div>
                       </div>
 
-                      <div className="pt-6 border-t border-gray-50">
-                        <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100">
-                          <p className="text-[10px] text-gray-400 font-medium leading-relaxed italic">
-                            Numbers will be applied to all <span className="text-blue-600 font-black">{totalPages}</span> pages in the chosen position.
-                          </p>
-                        </div>
+                      <div className="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                        <p className="text-xs text-slate-600 leading-relaxed">
+                          Numbers will be added to all <span className="text-slate-900 font-semibold">{totalPages}</span> pages.
+                        </p>
                       </div>
+
+                      {errorMessage && (
+                        <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-3">
+                          {errorMessage}
+                        </p>
+                      )}
                     </div>
 
-                    <div className="p-6 border-t border-gray-100 bg-gray-50/50">
+                    <div className="p-5 border-t border-slate-100 bg-slate-50/50">
                       <button 
+                        type="button"
                         onClick={handleAddNumbers}
                         disabled={processing}
-                        className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-200 py-5 rounded-2xl text-[12px] font-black uppercase tracking-[0.2em] text-white shadow-xl shadow-blue-500/20 active:scale-95 transition-all flex items-center justify-center gap-3"
+                        className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 py-3 px-4 rounded-xl text-sm font-semibold text-white transition-colors flex items-center justify-center gap-2"
                       >
                         {processing ? (
-                          <RefreshCw className="w-5 h-5 animate-spin" />
+                          <RefreshCw className="w-4 h-4 animate-spin" />
                         ) : (
                           <>
-                            Add Numbers
-                            <ArrowRight className="w-5 h-5" />
+                            Add Page Numbers
+                            <ArrowRight className="w-4 h-4" />
                           </>
                         )}
                       </button>
@@ -430,33 +438,33 @@ const AddPageNumbersPage: React.FC = () => {
             )}
           </div>
         ) : (
-          <div className="max-w-5xl mx-auto space-y-12 animate-fade-in text-center">
-            <div className="max-w-3xl mx-auto bg-white rounded-[4rem] shadow-[0_30px_80px_rgba(0,0,0,0.06)] p-16 border border-gray-50 relative overflow-hidden">
-               <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-96 bg-blue-500/5 rounded-full blur-[100px] pointer-events-none" />
-
-              <div className="w-28 h-28 bg-blue-600 rounded-[2.5rem] flex items-center justify-center mx-auto mb-10 shadow-2xl shadow-blue-500/30 relative z-10 transition-transform hover:scale-110 duration-500">
-                <CheckCircle2 size={56} className="text-white" />
+          <div className="max-w-xl mx-auto animate-fade-in text-center">
+            <div className="bg-white rounded-2xl shadow-sm p-6 sm:p-10 border border-slate-200/80">
+              <div className="w-14 h-14 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                <CheckCircle2 size={28} className="text-emerald-600" />
               </div>
-              <h2 className="text-4xl font-black text-gray-900 mb-6 tracking-tight relative z-10 uppercase">
-                Success!
+              <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 mb-2">
+                Page Numbers Added
               </h2>
-              <p className="text-gray-500 text-lg mb-14 font-medium relative z-10 leading-relaxed px-10">
-                Your PDF has been numbered perfectly and is ready for download.
+              <p className="text-slate-500 text-sm mb-8">
+                Your PDF has been numbered and is ready for download.
               </p>
 
-              <div className="flex flex-col sm:flex-row justify-center gap-6 relative z-10">
+              <div className="flex flex-col sm:flex-row justify-center gap-3">
                 <button
+                  type="button"
                   onClick={handleDownload}
-                  className="bg-blue-600 hover:bg-blue-700 px-14 py-6 rounded-[1.8rem] flex items-center justify-center gap-4 text-[14px] font-black uppercase tracking-[0.2em] text-white shadow-2xl shadow-blue-500/20 active:scale-95 transition-all"
+                  className="bg-slate-900 hover:bg-slate-800 px-6 py-3 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold text-white transition-colors"
                 >
-                  <Download size={24} />
-                  DOWNLOAD
+                  <Download size={18} />
+                  Download PDF
                 </button>
                 <button
+                  type="button"
                   onClick={handleReset}
-                  className="bg-gray-900 hover:bg-black px-14 py-6 rounded-[1.8rem] text-[14px] font-black uppercase tracking-[0.2em] text-white shadow-2xl shadow-black/10 active:scale-95 transition-all"
+                  className="bg-white hover:bg-slate-50 border border-slate-200 px-6 py-3 rounded-xl text-sm font-semibold text-slate-700 transition-colors"
                 >
-                  NEW FILE
+                  Number Another File
                 </button>
               </div>
             </div>

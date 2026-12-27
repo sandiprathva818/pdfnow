@@ -40,7 +40,7 @@ const ToolTopBar: React.FC = () => {
     return null;
   }
 
-  const currentSlug = pathname.replace(/^\//, '').split('/')[0];
+  const currentSlug = pathname.replace(/^\//, '').split('/')[0].toLowerCase();
   const isMaintenance = disabledTools.includes(currentSlug);
 
   return (
