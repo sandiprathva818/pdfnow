@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { 
   Download, ArrowRight, RefreshCw, CheckCircle2, 
   Hash, Settings2, Files, ChevronLeft, ChevronRight, 
-  ZoomIn, ZoomOut, FileText
+  ZoomIn, ZoomOut
 } from 'lucide-react';
 import { PDFFile, ProcessedPDFFile } from '@/types';
 import PDFProcessor from '@/lib/pdf-processor';

@@ -4,8 +4,7 @@ import React, { useState } from 'react';
 import { PDFFile, ProcessedPDFFile } from '@/types';
 import FileUpload from '@/components/FileUpload';
 import PDFProcessor from '@/lib/pdf-processor';
-import { Stamp, Download, ArrowRight, Settings } from 'lucide-react';
-import PDFPreview from '@/components/PDFPreview';
+import { Stamp, Download, Settings } from 'lucide-react';
 
 const AddWatermarkPage: React.FC = () => {
   const [file, setFile] = useState<PDFFile | null>(null);

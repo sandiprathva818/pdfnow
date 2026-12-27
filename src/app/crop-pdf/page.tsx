@@ -8,7 +8,7 @@ import { Download, ArrowRight, RefreshCw, CheckCircle2, Crop as CropIcon, MoveVe
 import PDFProcessor from '@/lib/pdf-processor';
 import ToolPageLayout from '@/components/ToolPageLayout';
 import { TOOLS } from '@/lib/tools';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 
 const CropPDFPage: React.FC = () => {
   const [file, setFile] = useState<PDFFile | null>(null);

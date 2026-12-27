@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { PDFFile, ProcessedPDFFile } from '@/types';
 import FileUpload from '@/components/FileUpload';
 import PDFProcessor from '@/lib/pdf-processor';

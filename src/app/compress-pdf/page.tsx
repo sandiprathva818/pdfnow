@@ -7,7 +7,6 @@ import PDFProcessor from '@/lib/pdf-processor';
 import { Minimize2, Download, ArrowRight, CheckCircle2, RefreshCw, AlertCircle } from 'lucide-react';
 import ToolPageLayout from '@/components/ToolPageLayout';
 import { TOOLS } from '@/lib/tools';
-import { motion } from 'framer-motion';
 
 const CompressPDFPage: React.FC = () => {
   const [file, setFile] = useState<PDFFile | null>(null);

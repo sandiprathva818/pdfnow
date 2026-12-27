@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { PDFFile, ProcessedPDFFile } from '@/types';
 import FileUpload from '@/components/FileUpload';
 import PDFProcessor from '@/lib/pdf-processor';
-import { Trash2, Download, ArrowRight, X } from 'lucide-react';
+import { Trash2, Download } from 'lucide-react';
 
 // Reuse basic logic from Organize, but focused on deletion
 interface PageThumbnail {

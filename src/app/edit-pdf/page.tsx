@@ -12,14 +12,10 @@ import {
   Image as ImageIcon, 
   Plus, 
   Trash2, 
-  Settings, 
   ChevronLeft, 
   ChevronRight, 
   ZoomIn, 
   ZoomOut,
-  Hand,
-  MousePointer2,
-  Pencil,
   Square
 } from 'lucide-react';
 import PDFProcessor from '@/lib/pdf-processor';

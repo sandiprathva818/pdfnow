@@ -1,5 +1,3 @@
-import type { PDFDocumentProxy } from "pdfjs-dist";
-import { PDFFile, ProcessedPDFFile, ProcessingOptions } from "@/types";
 import { recordToolActivity } from "@/lib/activity-store";
 
 export class PDFProcessor {

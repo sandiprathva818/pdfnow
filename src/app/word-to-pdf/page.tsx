@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { PDFFile, ProcessedPDFFile } from '@/types';
+import { ProcessedPDFFile } from '@/types';
 import FileUpload from '@/components/FileUpload';
 import { Download, ArrowRight, RefreshCw, CheckCircle2, FileText, AlertCircle } from 'lucide-react';
 import PDFProcessor from '@/lib/pdf-processor';

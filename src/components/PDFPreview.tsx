@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { PDFPreviewProps, PDFFile } from '@/types';
-import { X, Download, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { PDFPreviewProps } from '@/types';
+import { X, Download, ZoomIn, ZoomOut, ChevronLeft, ChevronRight } from 'lucide-react';
 import PDFProcessor from '@/lib/pdf-processor';
 
 const PDFPreview: React.FC<PDFPreviewProps> = ({ 

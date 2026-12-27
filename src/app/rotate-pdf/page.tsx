@@ -40,7 +40,7 @@ const RotatePDFPage: React.FC = () => {
           image: img,
           rotation: 0
         })));
-      } catch (err) {
+      } catch {
         setFile(null);
       } finally {
         setLoadingImages(false);

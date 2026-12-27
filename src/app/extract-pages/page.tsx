@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { PDFFile, ProcessedPDFFile } from '@/types';
 import FileUpload from '@/components/FileUpload';
 import PDFProcessor from '@/lib/pdf-processor';
-import { FileUp, Download, ArrowRight, Check } from 'lucide-react';
+import { FileUp, Download, Check } from 'lucide-react';
 
 interface PageThumbnail {
   originalIndex: number;

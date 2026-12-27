@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { 
-  Download, ArrowRight, RefreshCw, CheckCircle2, 
+  Download, RefreshCw, CheckCircle2, 
   Unlock, Shield, Files, ChevronLeft, ChevronRight, 
   ZoomIn, ZoomOut, Eye, EyeOff, Lock, AlertCircle
 } from 'lucide-react';

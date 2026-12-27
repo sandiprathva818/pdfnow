@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { PDFFile, ProcessedPDFFile } from '@/types';
 import FileUpload from '@/components/FileUpload';
 import PDFPreview from '@/components/PDFPreview';
-import { Download, ArrowRight, RefreshCw, CheckCircle2, ShieldAlert, Plus, Trash2, Eye, EyeOff } from 'lucide-react';
+import { Download, ArrowRight, RefreshCw, CheckCircle2, ShieldAlert, Plus, Trash2, EyeOff } from 'lucide-react';
 import PDFProcessor from '@/lib/pdf-processor';
 
 interface RedactionArea {
